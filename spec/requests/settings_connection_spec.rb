@@ -27,7 +27,37 @@ RSpec.describe "Connection page", type: :request do
     expect(response.body).to include("Demo mode")
     expect(response.body).not_to include("Verify token")
     expect(response.body).not_to include(account.verify_token)
-    expect(response.body).not_to include("Connect with Meta")
+  end
+
+  it "offers Embedded Signup to a fresh demo account and explains that connecting turns demo mode off" do
+    expect(account.demo_mode).to be(true)
+
+    get settings_path
+
+    expect(response.body).to include("Connect with Meta")
+    expect(response.body).to include('data-controller="embedded-signup"')
+    expect(response.body).to include('data-embedded-signup-app-id-value="1234567890"')
+    expect(response.body).to include("turns demo mode off")
+    expect(response.body).not_to include("Disconnect")
+  end
+
+  it "shows Demo mode as a disabled checkbox with a hint instead of one that snaps back" do
+    get settings_path
+
+    checkbox = response.body[/<input[^>]*type="checkbox"[^>]*id="whatsapp_account_demo_mode"[^>]*>/]
+    expect(checkbox).to include("disabled")
+    expect(checkbox).to include("checked")
+    expect(response.body).to include("cannot be unticked by hand")
+  end
+
+  it "leaves a live desk without a demo mode field and offers Disconnect" do
+    account.update!(demo_mode: false, waba_id: "111", phone_number_id: "222", access_token: "tok")
+
+    get settings_path
+
+    expect(response.body).not_to include("whatsapp_account[demo_mode]")
+    expect(response.body).to include("Demo mode is off")
+    expect(response.body).to include("Disconnect")
   end
 
   it "saves a pasted token while demo mode stays on" do
@@ -86,7 +116,17 @@ RSpec.describe "Connection page", type: :request do
     expect(response.body).to include(%(nonce="#{nonce}"))
   end
 
-  it "explains that Embedded Signup is not configured" do
+  it "explains that Embedded Signup is not configured, for a demo desk too" do
+    ENV["META_APP_ID"] = ""
+
+    get settings_path
+
+    expect(response.body).to include("Embedded Signup is not configured")
+    expect(response.body).to include("System user token")
+    expect(response.body).not_to include("Connect with Meta")
+  end
+
+  it "explains that Embedded Signup is not configured on a live desk" do
     ENV["META_APP_ID"] = ""
     account.update!(demo_mode: false, waba_id: "111", phone_number_id: "222", access_token: "tok")
 

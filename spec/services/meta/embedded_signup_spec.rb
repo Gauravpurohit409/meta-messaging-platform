@@ -136,6 +136,33 @@ RSpec.describe "Meta::EmbeddedSignup" do
       expect(account.reload.access_token).to eq("EAA-new")
     end
 
+    it "turns demo mode off for a demo desk that had pasted details" do
+      account.update!(demo_mode: true, waba_id: "999", phone_number_id: "888", access_token: "pasted")
+      stub_graph do |stubs|
+        stub_token(stubs, "EAA-new")
+        stub_subscribe(stubs, "111")
+        stub_register(stubs, "222")
+        stub_waba(stubs, "111", "name" => "Northwind")
+        stub_phone(stubs, "222", "display_phone_number" => "+1 555 0100")
+      end
+
+      expect(connect).to be(true)
+      account.reload
+      expect(account.demo_mode).to be(false)
+      expect(account.waba_id).to eq("111")
+      expect(account.access_token).to eq("EAA-new")
+    end
+
+    it "keeps a demo desk in demo mode when the connection fails" do
+      stub_graph do |stubs|
+        stubs.get(%r{/oauth/access_token}) { [ 400, json_headers, meta_error("Invalid code", 100) ] }
+      end
+
+      expect(connect).to be(false)
+      expect(account.reload.demo_mode).to be(true)
+      expect(account.access_token).to be_nil
+    end
+
     it "does not connect when Embedded Signup is not configured" do
       ENV["META_APP_ID"] = ""
 
