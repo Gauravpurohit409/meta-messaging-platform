@@ -68,7 +68,8 @@ class Template < ApplicationRecord
   validates :language, inclusion: { in: LANGUAGES.keys }
   validates :category, inclusion: { in: CATEGORIES }
   validates :status, inclusion: { in: STATUSES }
-  validates :template_type, inclusion: { in: TEMPLATE_TYPES, message: "is not available yet" }
+  validates :template_type, inclusion: { in: ->(_template) { TEMPLATE_TYPES }, message: "is not available yet" }
+  validate :template_type_fits_category
   validates :body, presence: true, length: { maximum: 1024 }
   validates :header_text, length: { maximum: 60 }, allow_blank: true
   validates :footer_text, length: { maximum: 60 }, allow_blank: true
@@ -87,6 +88,14 @@ class Template < ApplicationRecord
 
   def media_type?
     MEDIA_TYPES.include?(template_type)
+  end
+
+  def header_allowed?
+    TemplateTypeRules.header_allowed?(category)
+  end
+
+  def self.type_rules_for_client
+    TemplateTypeRules.client_rules(CATEGORY_OPTIONS.transform_values { |option| option[:label] })
   end
 
   def type_label
@@ -146,11 +155,18 @@ class Template < ApplicationRecord
     self.template_type = template_type.to_s.strip.upcase.presence || "TEXT"
     self.header_format = media_type? ? template_type : nil
     self.sample_media_url = nil unless media_type?
-    self.header_text = media_type? ? nil : header_text.to_s.strip.presence
+    self.header_text = media_type? || !header_allowed? ? nil : header_text.to_s.strip.presence
     self.footer_text = footer_text.to_s.strip.presence
     self.body = body.to_s.strip
     self.buttons = Array(buttons).map { |button| button.to_h.stringify_keys }
     self.example_values = example_values.to_h.stringify_keys
+  end
+
+  def template_type_fits_category
+    return unless CATEGORIES.include?(category) && TEMPLATE_TYPES.include?(template_type)
+    return if TemplateTypeRules.allowed?(category, template_type)
+
+    errors.add(:template_type, "#{type_label} is not allowed for #{category_name.downcase} templates. Meta allows #{TemplateTypeRules.allowed_sentence(category)} here")
   end
 
   def header_variables_ok

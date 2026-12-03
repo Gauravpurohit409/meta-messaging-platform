@@ -7,7 +7,7 @@ It is a Rails monolith: Hotwire for the desk, PostgreSQL for the records, Sideki
 ## What you can do
 
 - Draft a template with a header, body, footer, and up to three buttons, and watch a phone preview while you type.
-- Choose a template type: text, image, video, or document. Media types add a sample header file (an upload or a public link) and the preview shows it above the body. Location, carousel, and limited time offer are shown but not available yet.
+- Choose a template type: text, image, video, or document. Media types add a sample header file (an upload or a public link) and the preview shows it above the body. Location, carousel, and limited time offer are shown but not available yet. The type list follows the category, per Meta's rules (`TemplateTypeRules`): authentication templates are text only with no header or media, utility allows text, image, video, document, and location, and marketing also allows carousel and limited time offer.
 - Submit it for review. In demo mode the decision comes back in a few seconds. In live mode Meta reviews it and the status webhook updates the desk.
 - Build a campaign from an approved template, a shared set of variable values, and a list of phone numbers or a CSV. Campaigns for image, video, and document templates need the media to send, as an upload or a public link. Images must be PNG or JPEG up to 5MB, videos MP4 or 3GP up to 16MB, documents PDF up to 100MB.
 - Launch now or schedule it. Sidekiq sends one message at a time, under the Cloud API throughput, and the campaign page updates as delivery receipts arrive.
