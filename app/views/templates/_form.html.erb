@@ -3,6 +3,7 @@
 <% existing_media = template.sample_media.attached? && template.sample_media.blob.persisted? ? template.sample_media : nil %>
 <%= form_with model: template, multipart: true, class: "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]", data: {
   controller: "template-preview media-field",
+  template_preview_type_rules_value: ::Template.type_rules_for_client.to_json,
   media_field_rules_value: MediaRules.client_rules.to_json,
   media_field_format_value: template.header_format.to_s,
   media_field_existing_src_value: (existing_media ? rails_storage_proxy_path(existing_media) : ""),
@@ -28,7 +29,7 @@
         <div class="mt-3 grid gap-2 sm:grid-cols-3">
           <% ::Template::CATEGORY_OPTIONS.each do |value, option| %>
             <label class="flex cursor-pointer gap-3 rounded-2xl bg-[#fbf8f3] p-3 ring-1 ring-[#e4dccf] has-[:checked]:bg-white has-[:checked]:ring-2 has-[:checked]:ring-[#1f7a45]">
-              <%= form.radio_button :category, value, class: "mt-1 accent-[#1f7a45]", required: true %>
+              <%= form.radio_button :category, value, class: "mt-1 accent-[#1f7a45]", required: true, data: { template_preview_target: "categoryInput", action: "change->template-preview#categoryChanged" } %>
               <span>
                 <span class="block text-sm font-medium text-[#1c1915]"><%= option[:label] %></span>
                 <span class="mt-1 block text-xs leading-relaxed text-[#6d645b]"><%= option[:description] %></span>
@@ -42,14 +43,16 @@
     <div class="rounded-3xl bg-white p-5 ring-1 ring-[#e4dccf] sm:p-6">
       <fieldset>
         <legend class="<%= label_class %>">Template type</legend>
-        <p class="mt-1 text-xs text-[#6d645b]">Choose what sits above the message text. Location, carousel, and limited time offer templates are coming later.</p>
+        <p class="mt-1 text-xs text-[#6d645b]">Choose what sits above the message text. Meta allows different types for each category, so some are greyed out. Location, carousel, and limited time offer templates are coming later.</p>
         <div class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <% ::Template::TYPE_OPTIONS.each do |value, option| %>
-            <label class="flex gap-3 rounded-2xl bg-[#fbf8f3] p-3 ring-1 ring-[#e4dccf] <%= option[:enabled] ? "cursor-pointer has-[:checked]:bg-white has-[:checked]:ring-2 has-[:checked]:ring-[#1f7a45]" : "cursor-not-allowed opacity-50" %>">
-              <%= form.radio_button :template_type, value, disabled: !option[:enabled], class: "mt-1 accent-[#1f7a45]", data: { template_preview_target: "typeInput", media_field_target: "formatInput", action: "change->template-preview#render change->media-field#refresh" } %>
+            <% category_ok = ::TemplateTypeRules.allowed?(template.category, value) %>
+            <label class="flex gap-3 rounded-2xl bg-[#fbf8f3] p-3 ring-1 ring-[#e4dccf] cursor-pointer has-[:checked]:bg-white has-[:checked]:ring-2 has-[:checked]:ring-[#1f7a45] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+              <%= form.radio_button :template_type, value, disabled: !(option[:enabled] && category_ok), class: "mt-1 accent-[#1f7a45]", data: { template_preview_target: "typeInput", media_field_target: "formatInput", enabled: option[:enabled].to_s, action: "change->template-preview#render change->media-field#refresh" } %>
               <span>
                 <span class="block text-sm font-medium text-[#1c1915]"><%= option[:label] %><% unless option[:enabled] %> <span class="text-xs font-normal text-[#6d645b]">(soon)</span><% end %></span>
                 <span class="mt-1 block text-xs leading-relaxed text-[#6d645b]"><%= option[:description] %></span>
+                <span data-type-reason class="mt-1 block text-xs font-medium text-[#9f5b1c] <%= "hidden" if category_ok %>"><%= "Not available for #{template.category_name.downcase} templates" unless category_ok %></span>
               </span>
             </label>
           <% end %>
@@ -58,21 +61,23 @@
     </div>
 
     <div class="rounded-3xl bg-white p-5 ring-1 ring-[#e4dccf] sm:p-6">
-      <div data-template-preview-target="headerSection">
+      <div data-template-preview-target="headerSection" class="<%= "hidden" unless template.header_allowed? %>">
         <div class="flex items-center justify-between gap-3">
           <%= form.label :header_text, "Header", class: label_class %>
           <button type="button" class="text-sm font-medium text-[#1f7a45]" data-action="template-preview#insertVariable" data-template-preview-field-param="header">Add variable</button>
         </div>
-        <%= form.text_field :header_text, maxlength: 60, placeholder: "Northwind Grocery", class: field_class, data: { template_preview_target: "header", action: "input->template-preview#render" } %>
+        <%= form.text_field :header_text, maxlength: 60, disabled: !template.header_allowed?, placeholder: "Northwind Grocery", class: field_class, data: { template_preview_target: "header", action: "input->template-preview#render" } %>
         <p class="mt-1 text-xs text-[#6d645b]">Optional. 60 characters, and at most one variable. Do not start or end with it.</p>
       </div>
 
-      <div data-template-preview-target="mediaSection" class="<%= "hidden" unless template.media_type? %>">
+      <div data-template-preview-target="mediaSection" class="<%= "hidden" unless template.media_type? && template.header_allowed? %>">
         <h2 class="<%= label_class %>">Sample header media</h2>
         <p class="mt-1 mb-3 text-xs text-[#6d645b]">Meta reviews this sample with the template. Campaigns choose the real media when they send.</p>
         <%= render "shared/media_inputs", record: template, scope: "template", attachment: :sample_media, url_attribute: :sample_media_url,
               hint: "Image: PNG or JPEG, up to 5MB. Video: MP4 or 3GP, up to 16MB. Document: PDF, up to 100MB. A link must be public https and end in the file extension. The sample is required before you submit the template for review." %>
       </div>
+
+      <p data-template-preview-target="authNote" class="<%= "hidden " if template.header_allowed? %>mb-1 rounded-2xl bg-[#fbf8f3] p-3 text-xs leading-relaxed text-[#6d645b] ring-1 ring-[#e4dccf]">WhatsApp authentication templates have no header or media, so only a text template is allowed.</p>
 
       <div class="mt-5 flex items-center justify-between gap-3">
         <%= form.label :body, "Body", class: label_class %>
@@ -145,7 +150,7 @@
         <div class="bg-[#075e54] px-4 py-3 text-sm text-white">Live preview</div>
         <div class="min-h-[320px] px-3 py-4">
           <div class="max-w-[95%] rounded-lg rounded-tl-none bg-white px-3 py-2 text-[13px] leading-snug shadow-sm">
-            <div data-template-preview-target="previewMediaWrap" class="<%= "hidden " unless template.media_type? %>mb-2" data-testid="preview-media"><div data-media-field-target="preview"></div></div>
+            <div data-template-preview-target="previewMediaWrap" class="<%= "hidden " unless template.media_type? && template.header_allowed? %>mb-2" data-testid="preview-media"><div data-media-field-target="preview"></div></div>
             <p class="mb-1 font-semibold" data-template-preview-target="previewHeader"></p>
             <div data-template-preview-target="previewBody" class="whitespace-pre-wrap text-[#8a8175]">The message appears here.</div>
             <p class="mt-2 text-[11px] text-[#6d645b]" data-template-preview-target="previewFooter"></p>

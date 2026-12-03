@@ -4,11 +4,11 @@ module Meta
       parameters = parameters.to_h.stringify_keys
       components = []
 
-      if template.media_type? && media.present?
+      if template.header_allowed? && template.media_type? && media.present?
         components << { type: "header", parameters: [ media_param(template.header_format, media) ] }
       end
 
-      header_indexes = template.variable_indexes(template.header_text)
+      header_indexes = template.header_allowed? ? template.variable_indexes(template.header_text) : []
       if header_indexes.any?
         components << {
           type: "header",

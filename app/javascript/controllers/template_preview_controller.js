@@ -1,7 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = [ "header", "body", "footer", "previewHeader", "previewBody", "previewFooter", "previewButtons", "examples", "count", "initial", "typeInput", "headerSection", "mediaSection", "previewMediaWrap" ]
+  static targets = [ "header", "body", "footer", "previewHeader", "previewBody", "previewFooter", "previewButtons", "examples", "count", "initial", "typeInput", "headerSection", "mediaSection", "previewMediaWrap", "categoryInput", "authNote" ]
+  static values = { typeRules: Object }
 
   connect() {
     this.initial = {}
@@ -12,6 +13,12 @@ export default class extends Controller {
         this.initial = {}
       }
     }
+    this.applyCategoryRules()
+    this.render()
+  }
+
+  categoryChanged() {
+    this.applyCategoryRules()
     this.render()
   }
 
@@ -20,15 +27,54 @@ export default class extends Controller {
     this.paint()
   }
 
+  get category() {
+    const checked = this.categoryInputTargets.find((input) => input.checked)
+    return checked ? checked.value : null
+  }
+
+  get categoryRule() {
+    return this.typeRulesValue[this.category]
+  }
+
+  get headerAllowed() {
+    const rule = this.categoryRule
+    return rule ? rule.header : true
+  }
+
   get mediaFormat() {
+    if (!this.headerAllowed) return null
     const checked = this.typeInputTargets.find((input) => input.checked)
     return checked && [ "IMAGE", "VIDEO", "DOCUMENT" ].includes(checked.value) ? checked.value : null
   }
 
+  applyCategoryRules() {
+    const rule = this.categoryRule
+    if (!rule) return
+
+    this.typeInputTargets.forEach((input) => {
+      const allowed = rule.types.includes(input.value)
+      input.disabled = !allowed || input.dataset.enabled === "false"
+      const reason = input.closest("label")?.querySelector("[data-type-reason]")
+      if (!reason) return
+      reason.textContent = allowed ? "" : `Not available for ${rule.label.toLowerCase()} templates`
+      reason.classList.toggle("hidden", allowed)
+    })
+
+    const selected = this.typeInputTargets.find((input) => input.checked)
+    if (selected && !selected.disabled) return
+
+    const fallback = this.typeInputTargets.find((input) => input.value === "TEXT")
+    if (!fallback) return
+    fallback.checked = true
+    fallback.dispatchEvent(new Event("change", { bubbles: true }))
+  }
+
   paintType() {
     const media = this.mediaFormat
-    this.headerSectionTarget.classList.toggle("hidden", Boolean(media))
-    this.headerTarget.disabled = Boolean(media)
+    const header = this.headerAllowed
+    this.headerSectionTarget.classList.toggle("hidden", Boolean(media) || !header)
+    this.headerTarget.disabled = Boolean(media) || !header
+    this.authNoteTarget.classList.toggle("hidden", header)
     this.mediaSectionTarget.classList.toggle("hidden", !media)
     this.previewMediaWrapTarget.classList.toggle("hidden", !media)
   }
@@ -36,7 +82,7 @@ export default class extends Controller {
   paint() {
     this.paintType()
     const media = this.mediaFormat
-    const header = media ? "" : (this.headerTarget.value || "")
+    const header = media || !this.headerAllowed ? "" : (this.headerTarget.value || "")
     const body = this.bodyTarget.value || ""
     const footer = this.footerTarget.value || ""
 
@@ -114,7 +160,7 @@ export default class extends Controller {
 
   neededExamples() {
     const needed = []
-    if (!this.mediaFormat) this.indexes(this.headerTarget.value).forEach((number) => needed.push([ `header_${number}`, `header {{${number}}}` ]))
+    if (!this.mediaFormat && this.headerAllowed) this.indexes(this.headerTarget.value).forEach((number) => needed.push([ `header_${number}`, `header {{${number}}}` ]))
     this.indexes(this.bodyTarget.value).forEach((number) => needed.push([ `body_${number}`, `body {{${number}}}` ]))
     this.buttonRows().forEach((row, index) => {
       if (row.type === "URL" && /\{\{\d+\}\}/.test(row.url)) needed.push([ `url_${index}`, `link button ${index + 1}` ])

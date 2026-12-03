@@ -3,15 +3,17 @@ module Meta
     def self.build(template, header_handle: nil)
       components = []
 
-      if template.media_type?
-        components << media_header(template, header_handle)
-      elsif template.header_text.present?
-        header = { type: "HEADER", format: "TEXT", text: template.header_text }
-        indexes = template.variable_indexes(template.header_text)
-        if indexes.any?
-          header[:example] = { header_text: [ template.example_values["header_#{indexes.first}"].to_s ] }
+      if template.header_allowed?
+        if template.media_type?
+          components << media_header(template, header_handle)
+        elsif template.header_text.present?
+          header = { type: "HEADER", format: "TEXT", text: template.header_text }
+          indexes = template.variable_indexes(template.header_text)
+          if indexes.any?
+            header[:example] = { header_text: [ template.example_values["header_#{indexes.first}"].to_s ] }
+          end
+          components << header
         end
-        components << header
       end
 
       body = { type: "BODY", text: template.body }

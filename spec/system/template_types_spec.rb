@@ -95,4 +95,74 @@ RSpec.describe "Template types", type: :system do
     fill_in "template_sample_media_url", with: "https://cdn.example.com/banner.png"
     expect(page).to have_no_text("must point to")
   end
+
+  describe "template type by category" do
+    def choose_category(label)
+      find("label", text: /\A#{label}/, match: :first).click
+    end
+
+    def type_radio(value)
+      find("input[type=radio][value=#{value}]", visible: :all)
+    end
+
+    it "disables the media types for authentication and hides the header and media fields" do
+      visit new_template_path
+      fill_in "Header", with: "Order update"
+
+      choose_category("Authentication")
+
+      %w[IMAGE VIDEO DOCUMENT].each { |type| expect(type_radio(type)).to be_disabled }
+      expect(type_radio("TEXT")).not_to be_disabled
+      expect(page).to have_no_field("Header", disabled: false)
+      expect(page).to have_no_text("Sample header media")
+      expect(page).to have_text("WhatsApp authentication templates have no header or media")
+      expect(page).to have_text("Not available for authentication templates", minimum: 3)
+      within(".lg\\:sticky") { expect(page).to have_no_css("p.font-semibold", text: "Order update") }
+    end
+
+    it "resets a chosen media type to text when the category stops allowing it" do
+      visit new_template_path
+      choose_type("Image")
+      expect(page).to have_text("Sample header media")
+
+      choose_category("Authentication")
+
+      expect(type_radio("TEXT")).to be_checked
+      expect(page).to have_no_text("Sample header media")
+      expect(page).to have_no_css("[data-testid='preview-media']")
+
+      choose_category("Marketing")
+
+      %w[IMAGE VIDEO DOCUMENT].each { |type| expect(type_radio(type)).not_to be_disabled }
+      expect(page).to have_field("Header", disabled: false)
+      expect(page).to have_no_text("Not available for")
+      %w[LOCATION CAROUSEL LIMITED_TIME_OFFER].each { |type| expect(type_radio(type)).to be_disabled }
+    end
+
+    it "keeps the media type when switching between utility and marketing" do
+      visit new_template_path
+      choose_type("Video")
+
+      choose_category("Marketing")
+      expect(type_radio("VIDEO")).to be_checked
+
+      choose_category("Utility")
+      expect(type_radio("VIDEO")).to be_checked
+      expect(page).to have_text("Sample header media")
+    end
+
+    it "saves an authentication template as text after a media type was picked first" do
+      visit new_template_path
+      fill_in "Template name", with: "login_code"
+      choose_type("Image")
+      choose_category("Authentication")
+      fill_in "Body", with: "Use {{1}} to log in. It works for ten minutes only."
+      fill_in "Sample for body {{1}}", with: "123456"
+
+      click_button "Save draft"
+
+      expect(page).to have_text("Draft saved")
+      expect(user.templates.find_by!(name: "login_code")).to have_attributes(category: "AUTHENTICATION", template_type: "TEXT", header_format: nil)
+    end
+  end
 end
