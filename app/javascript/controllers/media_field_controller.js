@@ -49,6 +49,7 @@ export default class extends Controller {
   showRequired() {
     this.touched = true
     this.refresh()
+    if (this.hasErrorTarget) this.errorTarget.scrollIntoView({ block: "center", behavior: "smooth" })
   }
 
   refresh() {
