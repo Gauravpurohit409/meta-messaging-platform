@@ -1,0 +1,20 @@
+<%# Upload-or-link inputs for header media. The wrapper supplies the media-field controller. %>
+<% label_text ||= "Media" %>
+<% hint ||= nil %>
+<% error_messages = [ *record.errors.full_messages_for(attachment), *record.errors.full_messages_for(url_attribute) ] %>
+<div data-media-inputs>
+  <div class="grid gap-3 sm:grid-cols-2">
+    <label class="block text-sm font-medium text-[#3d3832]">
+      Upload a file
+      <input type="file" name="<%= scope %>[<%= attachment %>]" id="<%= scope %>_<%= attachment %>" data-media-field-target="file" data-action="change->media-field#fileChanged invalid->media-field#showRequired" class="mt-2 block w-full text-sm font-normal">
+    </label>
+    <label class="block text-sm font-medium text-[#3d3832]">
+      Or paste a public link
+      <input type="text" inputmode="url" name="<%= scope %>[<%= url_attribute %>]" id="<%= scope %>_<%= url_attribute %>" value="<%= record.public_send(url_attribute) %>" placeholder="https://example.com/banner.png" data-media-field-target="url" data-action="input->media-field#urlChanged" class="<%= field_class %> font-normal">
+    </label>
+  </div>
+  <% if hint %>
+    <p class="mt-2 text-xs leading-relaxed text-[#6d645b]"><%= hint %></p>
+  <% end %>
+  <p data-media-field-target="error" role="alert" class="<%= "hidden " if error_messages.empty? %>mt-2 text-sm text-[#9f2d2d]"><%= error_messages.to_sentence %></p>
+</div>

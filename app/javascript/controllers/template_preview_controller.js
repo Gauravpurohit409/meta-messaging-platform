@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = [ "header", "body", "footer", "previewHeader", "previewBody", "previewFooter", "previewButtons", "examples", "count", "initial" ]
+  static targets = [ "header", "body", "footer", "previewHeader", "previewBody", "previewFooter", "previewButtons", "examples", "count", "initial", "typeInput", "headerSection", "mediaSection", "previewMediaWrap" ]
 
   connect() {
     this.initial = {}
@@ -20,8 +20,23 @@ export default class extends Controller {
     this.paint()
   }
 
+  get mediaFormat() {
+    const checked = this.typeInputTargets.find((input) => input.checked)
+    return checked && [ "IMAGE", "VIDEO", "DOCUMENT" ].includes(checked.value) ? checked.value : null
+  }
+
+  paintType() {
+    const media = this.mediaFormat
+    this.headerSectionTarget.classList.toggle("hidden", Boolean(media))
+    this.headerTarget.disabled = Boolean(media)
+    this.mediaSectionTarget.classList.toggle("hidden", !media)
+    this.previewMediaWrapTarget.classList.toggle("hidden", !media)
+  }
+
   paint() {
-    const header = this.headerTarget.value || ""
+    this.paintType()
+    const media = this.mediaFormat
+    const header = media ? "" : (this.headerTarget.value || "")
     const body = this.bodyTarget.value || ""
     const footer = this.footerTarget.value || ""
 
@@ -99,7 +114,7 @@ export default class extends Controller {
 
   neededExamples() {
     const needed = []
-    this.indexes(this.headerTarget.value).forEach((number) => needed.push([ `header_${number}`, `header {{${number}}}` ]))
+    if (!this.mediaFormat) this.indexes(this.headerTarget.value).forEach((number) => needed.push([ `header_${number}`, `header {{${number}}}` ]))
     this.indexes(this.bodyTarget.value).forEach((number) => needed.push([ `body_${number}`, `body {{${number}}}` ]))
     this.buttonRows().forEach((row, index) => {
       if (row.type === "URL" && /\{\{\d+\}\}/.test(row.url)) needed.push([ `url_${index}`, `link button ${index + 1}` ])

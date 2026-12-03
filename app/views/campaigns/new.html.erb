@@ -17,12 +17,30 @@
     <p class="mt-2 text-xs text-[#6d645b]">Changing the template reloads the variable fields.</p>
   <% end %>
 
-  <%= form_with model: @campaign, class: "space-y-5" do |form| %>
+  <%= form_with model: @campaign, multipart: true, class: "space-y-5" do |form| %>
     <%= form.hidden_field :template_id, value: @template.id %>
     <div class="rounded-3xl bg-white p-5 ring-1 ring-[#e4dccf] sm:p-6">
       <%= form.label :name, "Campaign name", class: label_class %>
       <%= form.text_field :name, required: true, class: field_class %>
     </div>
+
+    <% if @template.media_type? %>
+      <div class="rounded-3xl bg-white p-5 ring-1 ring-[#e4dccf] sm:p-6" data-controller="media-field" data-testid="campaign-media"
+        data-media-field-rules-value="<%= MediaRules.client_rules.to_json %>"
+        data-media-field-format-value="<%= @template.header_format %>"
+        data-media-field-required-value="true">
+        <h2 class="font-medium"><%= @template.type_label %> for this campaign <span class="text-[#9f2d2d]" aria-hidden="true">*</span></h2>
+        <p class="mt-1 text-sm text-[#6d645b]">This template sends a <%= @template.header_format.downcase %> above the message. Everyone gets the same file.</p>
+        <div class="mt-4 grid items-start gap-5 sm:grid-cols-[minmax(0,1fr)_200px]">
+          <%= render "shared/media_inputs", record: @campaign, scope: "campaign", attachment: :media, url_attribute: :media_url,
+                hint: "#{MediaRules.rule(@template.header_format)[:accepts]}, up to #{MediaRules.max_size_label(@template.header_format)}. A link must be public https and end in .#{MediaRules.rule(@template.header_format)[:extensions].first}. If the form reloads with an error, choose the file again." %>
+          <div class="rounded-2xl bg-[#efeae2] p-2" aria-label="Media preview">
+            <div class="rounded-lg bg-white p-1.5 shadow-sm" data-media-field-target="preview" data-testid="campaign-media-preview">
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
 
     <% if @template.required_parameter_keys.any? %>
       <div class="rounded-3xl bg-white p-5 ring-1 ring-[#e4dccf] sm:p-6">

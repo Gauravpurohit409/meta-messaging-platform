@@ -36,6 +36,12 @@ module Marquee
     # Desk times display in India Standard Time. Override with config.time_zone if needed.
     config.time_zone = "Asia/Kolkata"
     config.active_job.queue_adapter = :sidekiq
+    # Uploaded media lives on the web service's disk, so the worker must never open the files.
+    # No analyzers means the analysis job only records that it ran, and both Active Storage
+    # jobs use a queue Sidekiq already works.
+    config.active_storage.analyzers = []
+    config.active_storage.queues.analysis = :default
+    config.active_storage.queues.purge = :default
     config.middleware.use Rack::Attack
 
     # Don't generate system test files.

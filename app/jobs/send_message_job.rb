@@ -20,15 +20,24 @@ class SendMessageJob < ApplicationJob
       return
     end
 
+    media = campaign.media_payload if template.media_type?
+    if template.media_type? && media.nil?
+      recipient.mark_failed!(code: "media_missing", message: "This campaign has no media for its #{template.header_format.downcase} header")
+      return
+    end
+
     result = Meta::Client.new(account).send_template_message(
       to: recipient.phone_number,
       template: template,
-      parameters: campaign.parameters_for(recipient)
+      parameters: campaign.parameters_for(recipient),
+      media: media
     )
     recipient.mark_sent!(result.dig("messages", 0, "id"))
     SimulateDeliveryJob.set(wait: 2.seconds).perform_later(recipient.id) if account&.demo_mode?
   rescue Meta::Client::RateLimitError
     raise
+  rescue PublicMediaUrl::MissingHost => error
+    recipient.mark_failed!(code: "media_host_missing", message: error.message)
   rescue Meta::Client::Error => error
     if error.code.to_s == "190"
       recipient.campaign.user.whatsapp_account.update!(reconnect_required: true)

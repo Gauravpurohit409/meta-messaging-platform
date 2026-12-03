@@ -19,7 +19,7 @@ class TemplatesController < ApplicationController
   end
 
   def new
-    @template = current_user.templates.new(language: "en_US", category: "UTILITY", buttons: [])
+    @template = current_user.templates.new(language: "en_US", category: "UTILITY", template_type: "TEXT", buttons: [])
   end
 
   def edit
@@ -71,6 +71,7 @@ class TemplatesController < ApplicationController
     copy.submitted_at = nil
     copy.approved_at = nil
     copy.rejection_reason = nil
+    copy.sample_media.attach(@template.sample_media.blob) if @template.sample_media.attached?
     copy.save!
     redirect_to edit_template_path(copy), notice: "A draft copy is ready."
   end
@@ -99,10 +100,15 @@ class TemplatesController < ApplicationController
   end
 
   def template_attributes
-    params.require(:template).permit(:name, :language, :category, :header_text, :body, :footer_text).to_h.merge(
+    attributes = params.require(:template).permit(
+      :name, :language, :category, :template_type, :header_text, :body, :footer_text, :sample_media_url
+    ).to_h.merge(
       buttons: extracted_buttons,
       example_values: extracted_examples
     )
+    upload = params.dig(:template, :sample_media)
+    attributes[:sample_media] = upload if upload.respond_to?(:original_filename)
+    attributes
   end
 
   def extracted_buttons

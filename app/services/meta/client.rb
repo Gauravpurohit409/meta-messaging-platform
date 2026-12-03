@@ -34,7 +34,7 @@ module Meta
         }
       end
 
-      payload = TemplatePayload.build(template)
+      payload = TemplatePayload.build(template, header_handle: (upload_header_sample(template) if template.media_type?))
       if template.meta_template_id.present?
         post(template.meta_template_id, payload)
       else
@@ -42,14 +42,14 @@ module Meta
       end
     end
 
-    def send_template_message(to:, template:, parameters:)
+    def send_template_message(to:, template:, parameters:, media: nil)
       if demo?
         return { "messages" => [ { "id" => "wamid.demo.#{SecureRandom.hex(12)}" } ] }
       end
 
       post(
         "#{@account.phone_number_id}/messages",
-        MessagePayload.build(template: template, to: to, parameters: parameters)
+        MessagePayload.build(template: template, to: to, parameters: parameters, media: media)
       )
     end
 
@@ -65,8 +65,41 @@ module Meta
 
     private
 
-    def post(path, body)
-      interpret(connection.post(path, body))
+    # Meta's resumable upload API turns the sample file into the handle a media header example needs.
+    def upload_header_sample(template)
+      app_id = AppConfig.app_id
+      raise Error, "Set META_APP_ID so sample media can be uploaded to Meta" if app_id.blank?
+
+      sample = HeaderSample.call(template)
+      session = post("#{app_id}/uploads", {}, params: {
+        file_name: sample.filename,
+        file_length: sample.data.bytesize,
+        file_type: sample.content_type
+      })
+      response = upload_connection.post(session["id"], sample.data) do |request|
+        request.headers["Authorization"] = "OAuth #{@account.access_token}"
+        request.headers["file_offset"] = "0"
+        request.headers["Content-Type"] = "application/octet-stream"
+      end
+      handle = interpret(response)["h"]
+      raise Error, "Meta did not return a handle for the sample media" if handle.blank?
+
+      handle
+    rescue Faraday::Error => error
+      raise Error.new("Could not reach Meta (#{error.message})")
+    end
+
+    def upload_connection
+      @upload_connection ||= Faraday.new(url: "https://graph.facebook.com/#{GRAPH_VERSION}") do |builder|
+        builder.response :json, content_type: /\bjson$/
+        builder.options.timeout = 60
+        builder.options.open_timeout = 8
+        builder.adapter Faraday.default_adapter
+      end
+    end
+
+    def post(path, body, params: nil)
+      interpret(connection.post(path, body) { |request| request.params.update(params) if params })
     rescue Faraday::Error => error
       raise Error.new("Could not reach Meta (#{error.message})")
     end

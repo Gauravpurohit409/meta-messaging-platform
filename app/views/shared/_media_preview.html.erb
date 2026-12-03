@@ -1,0 +1,9 @@
+<% format = media[:format] %>
+<% if format == "IMAGE" && media[:src].present? %>
+  <img src="<%= media[:src] %>" alt="<%= media[:filename].presence || "Header image" %>" class="max-h-56 w-full rounded-md object-cover">
+<% else %>
+  <div data-media-placeholder="<%= format.to_s.downcase %>" class="flex aspect-video w-full flex-col items-center justify-center gap-1 rounded-md bg-[#dfe5e7] px-2 text-[#6b7a80]">
+    <span class="text-xs font-medium uppercase tracking-wide"><%= format.to_s.titleize %></span>
+    <span class="max-w-full truncate text-[11px]"><%= media[:filename].presence || "#{format.to_s.downcase} header" %></span>
+  </div>
+<% end %>

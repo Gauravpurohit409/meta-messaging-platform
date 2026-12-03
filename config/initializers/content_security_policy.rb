@@ -10,7 +10,7 @@ Rails.application.configure do
     policy.script_src :self, "https://connect.facebook.net"
     policy.style_src :self, :unsafe_inline, "https://fonts.googleapis.com"
     policy.font_src :self, :data, "https://fonts.gstatic.com"
-    policy.img_src :self, :data, "https://www.facebook.com", "https://connect.facebook.net"
+    policy.img_src :self, :data, :blob, :https
     policy.frame_src "https://www.facebook.com", "https://web.facebook.com"
     policy.connect_src :self, "https://www.facebook.com", "https://web.facebook.com", "https://connect.facebook.net", "https://graph.facebook.com"
     policy.form_action :self
