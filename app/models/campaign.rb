@@ -7,10 +7,17 @@ class Campaign < ApplicationRecord
     "AUTHENTICATION" => BigDecimal("0.00391")
   }.freeze
 
+  include MediaSource
+
   belongs_to :user
   belongs_to :template
   belongs_to :variant_template, class_name: "Template", optional: true
   has_many :recipients, class_name: "CampaignRecipient", dependent: :destroy
+
+  media_source :media,
+    url: :media_url,
+    format: -> { template&.header_format },
+    required: -> { template&.media_type? && (new_record? || draft?) }
 
   validates :name, presence: true, length: { maximum: 120 }
   validates :status, inclusion: { in: STATUSES }
@@ -27,6 +34,15 @@ class Campaign < ApplicationRecord
 
   def running?
     status == "running"
+  end
+
+  def media_required?
+    template&.media_type? || false
+  end
+
+  def media_payload
+    link = media_link
+    { link: link, filename: media_filename } if link.present?
   end
 
   def parameters_for(recipient)
@@ -88,6 +104,9 @@ class Campaign < ApplicationRecord
     return if template.blank?
 
     errors.add(:variant_template, "must be the same type as version A") if variant_template.category != template.category
+    if variant_template.template_type != template.template_type
+      errors.add(:variant_template, "must use the same message format as version A (#{template.type_label.downcase})")
+    end
     if variant_template.required_parameter_keys != template.required_parameter_keys
       errors.add(:variant_template, "must use the same variables as version A")
     end

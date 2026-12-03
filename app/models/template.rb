@@ -33,14 +33,32 @@ class Template < ApplicationRecord
     "fr" => "French",
     "de" => "German"
   }.freeze
+  TYPE_OPTIONS = {
+    "TEXT" => { label: "Text", description: "Words only.", enabled: true },
+    "IMAGE" => { label: "Image", description: "A PNG or JPEG above the text.", enabled: true },
+    "VIDEO" => { label: "Video", description: "An MP4 above the text.", enabled: true },
+    "DOCUMENT" => { label: "Document", description: "A PDF attached above the text.", enabled: true },
+    "LOCATION" => { label: "Location", description: "A map pin above the text.", enabled: false },
+    "CAROUSEL" => { label: "Carousel", description: "Swipeable cards with their own media.", enabled: false },
+    "LIMITED_TIME_OFFER" => { label: "Limited time offer", description: "An offer with a countdown.", enabled: false }
+  }.freeze
+  TEMPLATE_TYPES = TYPE_OPTIONS.select { |_type, option| option[:enabled] }.keys.freeze
+  MEDIA_TYPES = MediaRules::FORMATS
   BUTTON_TYPES = %w[QUICK_REPLY URL PHONE_NUMBER].freeze
   OPT_OUT_PATTERN = /\b(stop|opt[\s-]?out|unsubscribe)\b/i
   MAX_BUTTONS = 10
+
+  include MediaSource
 
   belongs_to :user
   has_many :campaigns, dependent: :restrict_with_error
 
   scope :approved, -> { where(status: "approved") }
+
+  media_source :sample_media,
+    url: :sample_media_url,
+    format: -> { header_format },
+    required: -> { validation_context == :submit }
 
   before_validation :normalize_fields
 
@@ -50,6 +68,7 @@ class Template < ApplicationRecord
   validates :language, inclusion: { in: LANGUAGES.keys }
   validates :category, inclusion: { in: CATEGORIES }
   validates :status, inclusion: { in: STATUSES }
+  validates :template_type, inclusion: { in: TEMPLATE_TYPES, message: "is not available yet" }
   validates :body, presence: true, length: { maximum: 1024 }
   validates :header_text, length: { maximum: 60 }, allow_blank: true
   validates :footer_text, length: { maximum: 60 }, allow_blank: true
@@ -64,6 +83,14 @@ class Template < ApplicationRecord
 
   def editable?
     status.in?(%w[draft rejected])
+  end
+
+  def media_type?
+    MEDIA_TYPES.include?(template_type)
+  end
+
+  def type_label
+    TYPE_OPTIONS.dig(template_type, :label) || template_type.to_s.humanize
   end
 
   def approved?
@@ -116,7 +143,10 @@ class Template < ApplicationRecord
 
   def normalize_fields
     self.name = name.to_s.strip.downcase
-    self.header_text = header_text.to_s.strip.presence
+    self.template_type = template_type.to_s.strip.upcase.presence || "TEXT"
+    self.header_format = media_type? ? template_type : nil
+    self.sample_media_url = nil unless media_type?
+    self.header_text = media_type? ? nil : header_text.to_s.strip.presence
     self.footer_text = footer_text.to_s.strip.presence
     self.body = body.to_s.strip
     self.buttons = Array(buttons).map { |button| button.to_h.stringify_keys }

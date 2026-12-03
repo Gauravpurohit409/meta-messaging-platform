@@ -131,4 +131,76 @@ RSpec.describe SendMessageJob do
 
     expect(recipient.reload.status).to eq("sent")
   end
+
+  describe "media templates" do
+    let(:user) { create(:user) }
+    let(:client) { instance_double(Meta::Client) }
+
+    def media_recipient(template_type:, **campaign_attributes)
+      template = create(:template, user: user, status: "approved", template_type: template_type)
+      campaign = user.campaigns.create!(
+        template: template,
+        name: "Media",
+        status: "running",
+        default_parameters: { "body_1" => "Asha", "body_2" => "NW-1" },
+        **campaign_attributes
+      )
+      campaign.recipients.create!(phone_number: "919830001111", status: "queued")
+    end
+
+    it "sends the campaign link as the header media" do
+      recipient = media_recipient(template_type: "IMAGE", media_url: "https://cdn.example.com/offer.jpg")
+      allow(Meta::Client).to receive(:new).and_return(client)
+      expect(client).to receive(:send_template_message).with(
+        hash_including(media: { link: "https://cdn.example.com/offer.jpg", filename: "offer.jpg" })
+      ).and_return("messages" => [ { "id" => "wamid.img" } ])
+
+      described_class.perform_now(recipient.id)
+
+      expect(recipient.reload.message_id).to eq("wamid.img")
+    end
+
+    it "sends an uploaded file through the app's public link" do
+      recipient = media_recipient(template_type: "DOCUMENT", media: MediaFiles.attachable(:pdf))
+      allow(Meta::Client).to receive(:new).and_return(client)
+      sent = nil
+      allow(client).to receive(:send_template_message) { |**arguments| sent = arguments; { "messages" => [ { "id" => "wamid.doc" } ] } }
+
+      described_class.perform_now(recipient.id)
+
+      expect(sent[:media][:link]).to start_with("http://example.com/rails/active_storage/blobs/proxy/")
+      expect(sent[:media][:filename]).to eq("sample.pdf")
+    end
+
+    it "does not pass media for a text template" do
+      recipient = running_campaign(user, category: "UTILITY")
+      allow(Meta::Client).to receive(:new).and_return(client)
+      expect(client).to receive(:send_template_message).with(hash_including(media: nil)).and_return("messages" => [ { "id" => "wamid.txt" } ])
+
+      described_class.perform_now(recipient.id)
+    end
+
+    it "fails the recipient instead of sending without media" do
+      recipient = media_recipient(template_type: "VIDEO", media_url: "https://cdn.example.com/clip.mp4")
+      recipient.campaign.update_column(:media_url, nil)
+      expect(Meta::Client).not_to receive(:new)
+
+      described_class.perform_now(recipient.id)
+
+      expect(recipient.reload.status).to eq("failed")
+      expect(recipient.error_code).to eq("media_missing")
+    end
+
+    it "explains when Meta cannot be given a link to an upload" do
+      recipient = media_recipient(template_type: "IMAGE", media: MediaFiles.attachable(:png))
+      allow(Meta::Client).to receive(:new).and_return(client)
+      allow(client).to receive(:send_template_message)
+      allow(PublicMediaUrl).to receive(:call).and_raise(PublicMediaUrl::MissingHost, "Set APP_HOST so Meta can fetch uploaded media")
+
+      described_class.perform_now(recipient.id)
+
+      expect(recipient.reload.status).to eq("failed")
+      expect(recipient.error_message).to include("APP_HOST")
+    end
+  end
 end

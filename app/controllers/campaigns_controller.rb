@@ -29,6 +29,8 @@ class CampaignsController < ApplicationController
     parsed = Campaigns::AudienceParser.call(text: params[:audience_text], file: params[:audience_file])
     defaults = default_parameters_for(@template)
     note = params[:consent_source_note].to_s.strip
+    apply_media
+    @campaign.valid?
     if params[:consent_confirmed] != "1"
       @campaign.errors.add(:base, "Confirm that everyone on the list opted in")
     end
@@ -129,6 +131,12 @@ class CampaignsController < ApplicationController
   end
 
   private
+
+  def apply_media
+    @campaign.media_url = params.dig(:campaign, :media_url)
+    upload = params.dig(:campaign, :media)
+    @campaign.media.attach(upload) if upload.respond_to?(:original_filename)
+  end
 
   def apply_variant_template
     if params[:variant_template_id].blank?

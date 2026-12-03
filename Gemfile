@@ -59,6 +59,10 @@ group :development, :test do
   gem "rspec-rails"
   gem "factory_bot_rails"
   gem "faker"
+
+  # Browser-driven system specs. Cuprite talks to Chrome directly, so no chromedriver is needed.
+  gem "capybara"
+  gem "cuprite"
 end
 
 group :development do

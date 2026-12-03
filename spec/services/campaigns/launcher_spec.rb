@@ -96,4 +96,37 @@ RSpec.describe Campaigns::Launcher do
 
     expect(described_class.call(campaign)).to be(true)
   end
+
+  it "refuses to launch a media campaign that has lost its media" do
+    user = create(:user)
+    template = create(:template, user: user, status: "approved", template_type: "IMAGE")
+    campaign = user.campaigns.create!(
+      template: template,
+      name: "Pickup",
+      media_url: "https://cdn.example.com/offer.png",
+      default_parameters: { "body_1" => "Asha", "body_2" => "NW-1" }
+    )
+    campaign.recipients.create!(phone_number: "919830001111")
+    campaign.update_column(:media_url, nil)
+
+    expect(described_class.call(campaign)).to be(false)
+    expect(campaign.errors[:media].join).to include("is required")
+    expect(campaign.reload.status).to eq("draft")
+    expect(CampaignSenderJob).not_to have_been_enqueued
+  end
+
+  it "launches a media campaign that has its media" do
+    user = create(:user)
+    template = create(:template, user: user, status: "approved", template_type: "DOCUMENT")
+    campaign = user.campaigns.create!(
+      template: template,
+      name: "Menu",
+      media_url: "https://cdn.example.com/menu.pdf",
+      default_parameters: { "body_1" => "Asha", "body_2" => "NW-1" }
+    )
+    campaign.recipients.create!(phone_number: "919830001111")
+
+    expect(described_class.call(campaign)).to be(true)
+    expect(campaign.reload.status).to eq("running")
+  end
 end

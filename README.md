@@ -7,8 +7,9 @@ It is a Rails monolith: Hotwire for the desk, PostgreSQL for the records, Sideki
 ## What you can do
 
 - Draft a template with a header, body, footer, and up to three buttons, and watch a phone preview while you type.
+- Choose a template type: text, image, video, or document. Media types add a sample header file (an upload or a public link) and the preview shows it above the body. Location, carousel, and limited time offer are shown but not available yet.
 - Submit it for review. In demo mode the decision comes back in a few seconds. In live mode Meta reviews it and the status webhook updates the desk.
-- Build a campaign from an approved template, a shared set of variable values, and a list of phone numbers or a CSV.
+- Build a campaign from an approved template, a shared set of variable values, and a list of phone numbers or a CSV. Campaigns for image, video, and document templates need the media to send, as an upload or a public link. Images must be PNG or JPEG up to 5MB, videos MP4 or 3GP up to 16MB, documents PDF up to 100MB.
 - Launch now or schedule it. Sidekiq sends one message at a time, under the Cloud API throughput, and the campaign page updates as delivery receipts arrive.
 
 ## Demo mode
@@ -57,6 +58,10 @@ redis-server --daemonize yes
 5. A business opens Connection and chooses Connect with Meta. Embedded Signup returns a code, and Marquee exchanges it, subscribes to the WhatsApp account, and registers the phone number.
 
 Demo mode can still store a token for rehearsal. It does not call Meta.
+
+### Uploaded media
+
+Template samples and campaign media can be uploaded and are stored with Active Storage. On Render the web service keeps them on a persistent disk (`ACTIVE_STORAGE_ROOT`). Meta downloads uploaded campaign media from the web service, so set `APP_HOST` to its public hostname on both the web service and the worker (the web service falls back to `RENDER_EXTERNAL_HOSTNAME`). When a template is submitted live, the sample is sent to Meta's resumable upload API, which needs `META_APP_ID`.
 
 Template sends go to `POST /{phone-number-id}/messages` on Graph `v26.0`. Marketing-only features of the Marketing Messages API are not wired up yet.
 

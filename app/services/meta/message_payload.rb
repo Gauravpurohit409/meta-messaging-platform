@@ -1,8 +1,12 @@
 module Meta
   class MessagePayload
-    def self.build(template:, to:, parameters:)
+    def self.build(template:, to:, parameters:, media: nil)
       parameters = parameters.to_h.stringify_keys
       components = []
+
+      if template.media_type? && media.present?
+        components << { type: "header", parameters: [ media_param(template.header_format, media) ] }
+      end
 
       header_indexes = template.variable_indexes(template.header_text)
       if header_indexes.any?
@@ -43,6 +47,13 @@ module Meta
       }
       payload[:template][:components] = components if components.any?
       payload
+    end
+
+    def self.media_param(format, media)
+      kind = format.to_s.downcase
+      content = { link: media[:link] }
+      content[:filename] = media[:filename] if kind == "document" && media[:filename].present?
+      { type: kind, kind.to_sym => content }
     end
 
     def self.text_param(value)

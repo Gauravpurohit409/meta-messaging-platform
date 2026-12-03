@@ -1,6 +1,6 @@
 <% content_for :title, "#{@template.name} — #{app_name}" %>
 <% content_for :heading, @template.name %>
-<% content_for :subheading, "#{@template.category_name} · #{@template.language_name}" %>
+<% content_for :subheading, "#{@template.category_name} · #{@template.type_label} · #{@template.language_name}" %>
 <% content_for :actions do %>
   <% if @template.editable? %>
     <%= link_to "Edit", edit_template_path(@template), class: btn_secondary %>
@@ -46,5 +46,6 @@
         header: fill_variables(@template.header_text, @template.example_values, "header"),
         body: fill_variables(@template.body, @template.example_values, "body"),
         footer: @template.footer_text,
+        media: (header_media_for(@template.header_format, @template.sample_media, @template.sample_media_url) if @template.media_type?),
         buttons: @template.buttons.map { |button| button["text"] }.compact_blank %>
 </div>

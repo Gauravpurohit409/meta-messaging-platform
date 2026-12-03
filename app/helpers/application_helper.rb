@@ -84,4 +84,18 @@ module ApplicationHelper
       examples["#{prefix}_#{$1}"].presence || "{{#{$1}}}"
     end
   end
+
+  def header_media_for(format, attachment, link)
+    return if format.blank?
+
+    if link.present?
+      { format: format, src: link, filename: File.basename(URI.parse(link).path.to_s) }
+    elsif attachment.attached? && attachment.blob.persisted?
+      { format: format, src: rails_storage_proxy_path(attachment), filename: attachment.filename.to_s }
+    else
+      { format: format, src: nil, filename: nil }
+    end
+  rescue URI::InvalidURIError
+    { format: format, src: nil, filename: nil }
+  end
 end

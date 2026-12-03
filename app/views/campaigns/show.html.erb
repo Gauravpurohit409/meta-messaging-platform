@@ -12,6 +12,15 @@
 <%= render "shared/errors", record: @campaign %>
 <%= render "campaigns/stats", campaign: @campaign %>
 
+<% if @campaign.template.media_type? %>
+  <div class="mt-5 rounded-3xl bg-white p-5 ring-1 ring-[#e4dccf] sm:p-6" data-testid="campaign-media">
+    <h2 class="font-medium"><%= @campaign.template.type_label %> sent with this campaign</h2>
+    <div class="mt-3 max-w-xs">
+      <%= render "shared/media_preview", media: header_media_for(@campaign.template.header_format, @campaign.media, @campaign.media_url) %>
+    </div>
+  </div>
+<% end %>
+
 <% if @campaign.draft? %>
   <%= form_with url: launch_campaign_path(@campaign), method: :post, class: "mt-5 rounded-3xl bg-white p-5 ring-1 ring-[#e4dccf] sm:p-6" do %>
     <h2 class="font-medium">Launch</h2>

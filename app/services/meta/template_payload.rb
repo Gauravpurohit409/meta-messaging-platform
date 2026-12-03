@@ -1,9 +1,11 @@
 module Meta
   class TemplatePayload
-    def self.build(template)
+    def self.build(template, header_handle: nil)
       components = []
 
-      if template.header_text.present?
+      if template.media_type?
+        components << media_header(template, header_handle)
+      elsif template.header_text.present?
         header = { type: "HEADER", format: "TEXT", text: template.header_text }
         indexes = template.variable_indexes(template.header_text)
         if indexes.any?
@@ -36,6 +38,16 @@ module Meta
         category: template.category,
         allow_category_change: true,
         components: components
+      }
+    end
+
+    # Meta wants a handle from its resumable upload API for live submissions.
+    # Without one the sample link is passed through, which is enough to build and inspect the payload.
+    def self.media_header(template, header_handle)
+      {
+        type: "HEADER",
+        format: template.header_format,
+        example: { header_handle: [ header_handle.presence || template.sample_media_link.to_s ] }
       }
     end
 
