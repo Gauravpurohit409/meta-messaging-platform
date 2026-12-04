@@ -49,12 +49,19 @@ module Meta
         quality_rating: details[:quality_rating],
         messaging_limit: details[:messaging_limit],
         connected_at: Time.current,
+        subscribed_at: Time.current,
         restricted: false,
         reconnect_required: false
       )
       true
     rescue Faraday::Error => error
       @account.errors.add(:base, "Could not reach Meta (#{error.message})")
+      false
+    rescue JSON::ParserError
+      @account.errors.add(:base, "Meta returned a response Marquee could not read")
+      false
+    rescue ActiveRecord::RecordInvalid => error
+      @account.errors.add(:base, "Meta accepted the signup but the connection could not be saved: #{error.record.errors.full_messages.to_sentence}")
       false
     end
 
@@ -110,7 +117,7 @@ module Meta
       @account.errors.add(:base, "Meta did not return a token")
       nil
     rescue Meta::Client::Error => error
-      @account.errors.add(:base, failure_message(error))
+      @account.errors.add(:base, "Meta did not accept the signup code: #{failure_message(error)}")
       nil
     end
 
@@ -118,7 +125,7 @@ module Meta
       call(:post, "#{waba_id}/subscribed_apps", token: token, body: {})
       true
     rescue Meta::Client::Error => error
-      @account.errors.add(:base, failure_message(error))
+      @account.errors.add(:base, "Meta would not subscribe this app to the WhatsApp account: #{failure_message(error)}")
       false
     end
 
@@ -126,7 +133,7 @@ module Meta
       call(:post, "#{phone_number_id}/register", token: token, body: { messaging_product: "whatsapp", pin: pin })
       true
     rescue Meta::Client::Error => error
-      @account.errors.add(:base, failure_message(error))
+      @account.errors.add(:base, "Meta would not register the phone number: #{failure_message(error)}")
       false
     end
 
@@ -175,9 +182,7 @@ module Meta
       data = {} unless data.is_a?(Hash)
       return data if response.success? && data["success"] != false
 
-      error = data["error"].is_a?(Hash) ? data["error"] : {}
-      message = error["error_user_msg"].presence || error["message"].presence || "Meta rejected the request"
-      raise Meta::Client::Error.new(message, code: error["code"], body: data)
+      raise Meta::Client::Error.from_graph(data, fallback: "Meta rejected the request (HTTP #{response.status})")
     end
 
     def failure_message(error)

@@ -16,6 +16,14 @@ class WhatsappAccount < ApplicationRecord
     !demo_mode? && !restricted? && access_token.present? && waba_id.present? && phone_number_id.present?
   end
 
+  def connected?
+    !demo_mode? && waba_id.present? && phone_number_id.present? && access_token.present?
+  end
+
+  def subscribed?
+    subscribed_at.present?
+  end
+
   def release_meta_connection!
     update!(
       demo_mode: true,
@@ -29,7 +37,8 @@ class WhatsappAccount < ApplicationRecord
       restricted: false,
       reconnect_required: false,
       policy_notice: nil,
-      connected_at: nil
+      connected_at: nil,
+      subscribed_at: nil
     )
   end
 

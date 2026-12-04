@@ -3,12 +3,36 @@ require "faraday"
 module Meta
   class Client
     class Error < StandardError
-      attr_reader :code, :body
+      attr_reader :code, :subcode, :fbtrace_id, :body
 
-      def initialize(message, code: nil, body: nil)
+      def initialize(message, code: nil, subcode: nil, fbtrace_id: nil, body: nil)
         super(message)
         @code = code
+        @subcode = subcode
+        @fbtrace_id = fbtrace_id
         @body = body
+      end
+
+      # Builds the error from a Graph API error body, keeping the parts Meta
+      # puts the real reason in (user title, user message, error_data details).
+      def self.from_graph(data, fallback: "Meta rejected the request")
+        error = data.is_a?(Hash) && data["error"].is_a?(Hash) ? data["error"] : {}
+        message = error["error_user_msg"].presence || error["message"].presence || fallback
+        title = error["error_user_title"].presence
+        message = "#{title}. #{message}" if title && !message.start_with?(title)
+        details = error.dig("error_data", "details").presence if error["error_data"].is_a?(Hash)
+        message = "#{message} (#{details})" if details.is_a?(String) && !message.include?(details)
+        new(message, code: error["code"], subcode: error["error_subcode"], fbtrace_id: error["fbtrace_id"], body: data)
+      end
+
+      # What to show a person: the reason plus the ids Meta support asks for.
+      def display_message
+        reference = [ ("code #{code}" if code.present?), ("subcode #{subcode}" if subcode.present?), ("trace #{fbtrace_id}" if fbtrace_id.present?) ].compact
+        reference.any? ? "#{message} (Meta #{reference.join(", ")})" : message
+      end
+
+      def token_problem?
+        code.to_s == "190"
       end
     end
 
@@ -106,20 +130,24 @@ module Meta
 
     def interpret(response)
       data = response.body
-      data = JSON.parse(data) if data.is_a?(String) && data.present?
+      unreadable = false
+      if data.is_a?(String) && data.present?
+        begin
+          data = JSON.parse(data)
+        rescue JSON::ParserError
+          unreadable = true
+        end
+      end
       data = {} unless data.is_a?(Hash)
+      raise Error.new("Meta returned a response Marquee could not read (HTTP #{response.status})") if unreadable && response.success?
       return data if response.success?
 
-      error = data["error"].is_a?(Hash) ? data["error"] : {}
-      code = error["code"]
-      message = error["error_user_msg"].presence || error["message"].presence || "Meta rejected the request"
-      if RATE_LIMIT_CODES.include?(code.to_s)
-        raise RateLimitError.new(message, code: code, body: data)
+      failure = Error.from_graph(data, fallback: "Meta rejected the request (HTTP #{response.status})")
+      if RATE_LIMIT_CODES.include?(failure.code.to_s)
+        raise RateLimitError.new(failure.message, code: failure.code, subcode: failure.subcode, fbtrace_id: failure.fbtrace_id, body: data)
       end
 
-      raise Error.new(message, code: code, body: data)
-    rescue JSON::ParserError
-      raise Error.new("Meta returned a response Marquee could not read")
+      raise failure
     end
 
     def connection

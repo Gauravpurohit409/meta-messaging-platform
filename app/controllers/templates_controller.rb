@@ -53,9 +53,9 @@ class TemplatesController < ApplicationController
   def submit
     if Templates::Submitter.call(@template)
       notice = if current_user.whatsapp_account.demo_mode?
-        "Submitted. Demo review finishes in a few seconds."
+        "Submitted. The template is pending and the demo review finishes in a few seconds."
       else
-        "Submitted to Meta. Review usually finishes within a day."
+        "Submitted to Meta. The template is pending and review usually finishes within a day."
       end
       redirect_to @template, notice: notice
     else

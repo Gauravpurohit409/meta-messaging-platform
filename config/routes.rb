@@ -26,6 +26,7 @@ Rails.application.routes.draw do
   end
 
   resource :settings, only: %i[show update] do
+    get :embedded_signup, to: redirect("/settings")
     post :embedded_signup, action: :connect
     delete :embedded_signup, action: :disconnect
   end

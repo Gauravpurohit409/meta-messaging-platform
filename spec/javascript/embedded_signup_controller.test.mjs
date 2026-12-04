@@ -182,6 +182,100 @@ describe("Embedded Signup controller", () => {
     })
   })
 
+  it("posts when Meta's FINISH message arrives before the login callback hands over the code", async () => {
+    let finishLogin
+    window.FB = {
+      init() {},
+      login(callback) {
+        finishLogin = callback
+      }
+    }
+    const signup = controller()
+    await signup.start()
+
+    deliver("https://www.facebook.com", {
+      type: "WA_EMBEDDED_SIGNUP",
+      event: "FINISH",
+      data: { waba_id: "111", phone_number_id: "222" }
+    })
+    assert.equal(submitted.length, 0)
+    assert.equal(signup.element.dataset.signupStatus, "Waiting for Meta to finish the signup…")
+
+    finishLogin({ authResponse: { code: "good_CODE-1" } })
+
+    assert.equal(submitted.length, 1)
+    assert.deepEqual(fieldsOf(submitted[0]), {
+      authenticity_token: "csrf-test",
+      code: "good_CODE-1",
+      waba_id: "111",
+      phone_number_id: "222"
+    })
+  })
+
+  it("posts when the code arrives first and FINISH follows", async () => {
+    window.FB = {
+      init() {},
+      login(callback) {
+        callback({ authResponse: { code: "good_CODE-1" } })
+      }
+    }
+    const signup = controller()
+    await signup.start()
+    assert.equal(submitted.length, 0)
+
+    deliver("https://web.facebook.com", {
+      type: "WA_EMBEDDED_SIGNUP",
+      event: "FINISH",
+      data: { waba_id: "111", phone_number_id: "222" }
+    })
+
+    assert.equal(submitted.length, 1)
+    assert.equal(signup.element.dataset.signupStatus, "Connecting your WhatsApp account…")
+  })
+
+  it("posts only once when Meta repeats the FINISH message", () => {
+    const signup = controller()
+    signup.code = "good_CODE-1"
+    const finish = { type: "WA_EMBEDDED_SIGNUP", event: "FINISH", data: { waba_id: "111", phone_number_id: "222" } }
+
+    deliver("https://www.facebook.com", finish)
+    deliver("https://www.facebook.com", finish)
+
+    assert.equal(submitted.length, 1)
+  })
+
+  it("tells the customer when the signup window is closed without a code", async () => {
+    window.FB = {
+      init() {},
+      login(callback) {
+        callback({ status: "unknown" })
+      }
+    }
+    const signup = controller()
+    await signup.start()
+
+    assert.match(signup.element.dataset.signupError, /closed before it finished/)
+    assert.equal(submitted.length, 0)
+  })
+
+  it("tells the customer when Meta does not return the account ids", () => {
+    const signup = controller()
+    signup.code = "good_CODE-1"
+
+    deliver("https://www.facebook.com", { type: "WA_EMBEDDED_SIGNUP", event: "FINISH", data: {} })
+
+    assert.match(signup.element.dataset.signupError, /did not return the WhatsApp account/)
+    assert.equal(submitted.length, 0)
+  })
+
+  it("tells the customer when they cancel", () => {
+    const signup = controller()
+
+    deliver("https://www.facebook.com", { type: "WA_EMBEDDED_SIGNUP", event: "CANCEL" })
+
+    assert.match(signup.element.dataset.signupError, /cancelled/)
+  })
+
   it("does not post when the customer cancels", () => {
     const signup = controller()
     signup.code = "good_CODE-1"

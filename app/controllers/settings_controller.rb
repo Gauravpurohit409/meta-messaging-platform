@@ -38,6 +38,7 @@ class SettingsController < ApplicationController
     if Meta::EmbeddedSignup.connect(account: @account, code: params[:code], waba_id: params[:waba_id], phone_number_id: params[:phone_number_id])
       redirect_to settings_path, notice: "WhatsApp connected."
     else
+      Rails.logger.warn("Embedded Signup failed for account #{@account.id}: #{@account.errors.full_messages.to_sentence}")
       render :show, status: :unprocessable_entity
     end
   end

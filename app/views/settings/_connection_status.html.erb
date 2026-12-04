@@ -1,0 +1,96 @@
+<%
+  connected = account.connected?
+  signup_ready = Meta::AppConfig.embedded_signup_ready?
+  state =
+    if account.restricted? && connected
+      [ "Restricted", "bg-[#fde8e4] text-[#9f2d2d]" ]
+    elsif account.reconnect_required? && connected
+      [ "Reconnect needed", "bg-[#f8edd4] text-[#8a5a10]" ]
+    elsif connected
+      [ "Connected", "bg-[#e5f4ea] text-[#17693a]" ]
+    else
+      [ "Not connected", "bg-[#efe8da] text-[#5c5348]" ]
+    end
+%>
+<div id="meta_connection" class="rounded-3xl bg-white p-5 ring-1 ring-[#e4dccf] sm:p-6" data-connection-state="<%= connected ? "connected" : "not_connected" %>">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="font-medium">Meta connection</h2>
+    <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium <%= state.last %>"><%= state.first %></span>
+  </div>
+
+  <% if connected %>
+    <dl class="mt-4 grid gap-4 sm:grid-cols-2">
+      <% if account.business_name.present? %>
+        <div>
+          <dt class="text-xs uppercase tracking-wide text-[#6d645b]">Business</dt>
+          <dd class="mt-1"><%= account.business_name %></dd>
+        </div>
+      <% end %>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-[#6d645b]">WhatsApp Business account ID</dt>
+        <dd class="mt-1 break-all"><%= account.waba_id %></dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-[#6d645b]">Phone number</dt>
+        <dd class="mt-1"><%= account.display_phone.presence || "Number not reported by Meta" %></dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-[#6d645b]">Phone number ID</dt>
+        <dd class="mt-1 break-all"><%= account.phone_number_id %></dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-[#6d645b]">Webhook subscription</dt>
+        <dd class="mt-1">
+          <% if account.subscribed? %>
+            Subscribed since <%= stamp(account.subscribed_at) %>
+          <% else %>
+            Not subscribed. Disconnect and connect again so Meta can send status updates.
+          <% end %>
+        </dd>
+      </div>
+      <div>
+        <dt class="text-xs uppercase tracking-wide text-[#6d645b]">Connected</dt>
+        <dd class="mt-1"><%= stamp(account.connected_at) %></dd>
+      </div>
+      <% if account.quality_rating.present? %>
+        <div>
+          <dt class="text-xs uppercase tracking-wide text-[#6d645b]">Quality rating</dt>
+          <dd class="mt-1"><%= account.quality_rating %></dd>
+        </div>
+      <% end %>
+      <% if account.messaging_limit.present? %>
+        <div>
+          <dt class="text-xs uppercase tracking-wide text-[#6d645b]">Messaging limit</dt>
+          <dd class="mt-1"><%= account.messaging_limit %></dd>
+        </div>
+      <% end %>
+    </dl>
+
+    <% if account.restricted? %>
+      <p class="mt-4 rounded-2xl bg-[#fff5f2] px-4 py-3 text-sm leading-relaxed text-[#7a2a22]">Meta has restricted this account<%= ": #{account.policy_notice}" if account.policy_notice.present? %>. Sending is paused.</p>
+    <% elsif account.reconnect_required? %>
+      <p class="mt-4 rounded-2xl bg-[#fff8e8] px-4 py-3 text-sm leading-relaxed text-[#8a5a10]">Meta rejected the saved access token. Reconnect to keep sending.</p>
+    <% end %>
+    <p class="mt-4 text-sm leading-relaxed text-[#5c564e]">This desk is live. Disconnecting returns it to demo mode.</p>
+  <% else %>
+    <p class="mt-3 text-sm leading-relaxed text-[#5c564e]">No WhatsApp Business account is connected. This desk runs in demo mode, so nothing reaches WhatsApp.</p>
+    <% if signup_ready %>
+      <p class="mt-2 text-sm leading-relaxed text-[#5c564e]">Connecting your WhatsApp Business account through Meta turns demo mode off, and messages are then sent for real.</p>
+    <% end %>
+  <% end %>
+
+  <% if signup_ready && (!connected || account.reconnect_required?) %>
+    <div data-controller="embedded-signup" data-embedded-signup-app-id-value="<%= Meta::AppConfig.app_id %>" data-embedded-signup-config-id-value="<%= Meta::AppConfig.embedded_signup_configuration_id %>" data-embedded-signup-version-value="<%= Meta::Client::GRAPH_VERSION %>">
+      <button type="button" class="<%= btn_primary %> mt-4" data-embedded-signup-target="button" data-action="embedded-signup#start"><%= account.reconnect_required? ? "Reconnect" : "Connect with Meta" %></button>
+      <p class="mt-3 hidden text-sm leading-relaxed text-[#5c564e]" role="status" aria-live="polite" data-embedded-signup-target="status"></p>
+    </div>
+  <% elsif !signup_ready %>
+    <p class="mt-3 text-sm leading-relaxed text-[#5c564e]">
+      Embedded Signup is not configured. Set the Meta app id, app secret, and configuration id before a business can connect<%= connected ? " or reconnect." : ". Until then this desk stays in demo mode." %>
+    </p>
+  <% end %>
+
+  <% if connected %>
+    <%= button_to "Disconnect", "#{settings_path}/embedded_signup", method: :delete, class: "#{btn_secondary} mt-3", form: { class: "mt-3" } %>
+  <% end %>
+</div>

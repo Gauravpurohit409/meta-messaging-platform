@@ -11,6 +11,7 @@ module Campaigns
 
     def call
       launched = false
+      enqueue = nil
       @campaign.with_lock do
         unless @campaign.draft?
           @campaign.errors.add(:base, "This campaign has already been launched")
@@ -50,13 +51,16 @@ module Campaigns
 
         if @scheduled_at.present? && @scheduled_at.future?
           @campaign.update!(status: "scheduled", scheduled_at: @scheduled_at, failure_reason: nil)
-          CampaignSenderJob.set(wait_until: @scheduled_at).perform_later(@campaign.id)
+          enqueue = -> { CampaignSenderJob.set(wait_until: @scheduled_at).perform_later(@campaign.id) }
         else
           @campaign.update!(status: "running", started_at: Time.current, scheduled_at: nil, failure_reason: nil)
-          CampaignSenderJob.perform_later(@campaign.id)
+          enqueue = -> { CampaignSenderJob.perform_later(@campaign.id) }
         end
         launched = true
       end
+      # The worker skips a campaign it finds in draft, so the job must not be
+      # queued until the status change above has been committed.
+      enqueue&.call
       launched
     end
 

@@ -10,14 +10,26 @@
     </p>
   </div>
 
+  <% if template.editable? && template.submission_error.present? %>
+    <div role="alert" class="mt-4 rounded-2xl bg-[#fff5f2] px-4 py-3 text-sm leading-relaxed text-[#7a2a22]">
+      <p class="font-medium">The last submission did not go through</p>
+      <p class="mt-1"><%= template.submission_error %></p>
+      <p class="mt-2 text-[#5c564e]">This template is still <%= template.status %>. Fix the problem and submit it again.</p>
+    </div>
+  <% end %>
+
   <% if template.rejection_reason.present? %>
     <p class="mt-4 rounded-2xl bg-[#fff5f2] px-4 py-3 text-sm leading-relaxed text-[#7a2a22]"><%= template.rejection_reason %></p>
   <% elsif template.pending? %>
-    <p class="mt-4 text-sm leading-relaxed text-[#5c564e]">Meta is reviewing this. A decision usually lands within a day. This page updates on its own when the webhook arrives.</p>
+    <% if template.user.whatsapp_account&.demo_mode? %>
+      <p class="mt-4 text-sm leading-relaxed text-[#5c564e]">Pending demo review. The decision lands in a few seconds and this page updates on its own.</p>
+    <% else %>
+      <p class="mt-4 text-sm leading-relaxed text-[#5c564e]">Meta is reviewing this. A decision usually lands within a day. This page updates on its own when the webhook arrives.</p>
+    <% end %>
   <% elsif template.approved? %>
     <p class="mt-4 text-sm leading-relaxed text-[#5c564e]">Approved <%= stamp(template.approved_at) %>. It can be used in a campaign.</p>
     <%= link_to "Start a campaign", new_campaign_path(template_id: template.id), class: "#{btn_primary} mt-4" %>
-  <% else %>
+  <% elsif template.submission_error.blank? %>
     <p class="mt-4 text-sm leading-relaxed text-[#5c564e]">Drafts stay private until you submit them. Add a realistic sample for every variable — Meta rejects templates that omit samples.</p>
   <% end %>
 </div>
