@@ -88,17 +88,95 @@ RSpec.describe "Connection page", type: :request do
     expect(account.access_token).not_to eq("pasted")
   end
 
-  it "offers Embedded Signup instead of a token field when the desk is live" do
-    account.update!(demo_mode: false, waba_id: "111", phone_number_id: "222", access_token: "tok")
+  it "shows a connected desk's account details and replaces Connect with Disconnect" do
+    account.update!(
+      demo_mode: false, waba_id: "111222333", phone_number_id: "444555666", access_token: "tok",
+      display_phone: "+1 555 0100", business_name: "Northwind Grocery",
+      connected_at: Time.zone.parse("2026-12-04 10:00"), subscribed_at: Time.zone.parse("2026-12-04 10:00")
+    )
 
     get settings_path
 
-    expect(response.body).to include("Connect with Meta")
-    expect(response.body).to include('data-embedded-signup-app-id-value="1234567890"')
-    expect(response.body).to include('data-embedded-signup-config-id-value="987654321"')
+    expect(response.body).to include('data-connection-state="connected"')
+    expect(response.body).to include(">Connected<")
+    expect(response.body).to include("111222333")
+    expect(response.body).to include("444555666")
+    expect(response.body).to include("+1 555 0100")
+    expect(response.body).to include("Northwind Grocery")
+    expect(response.body).to include("Subscribed since")
+    expect(response.body).to include("Disconnect")
+    expect(response.body).not_to include("Connect with Meta")
+    expect(response.body).not_to include('data-controller="embedded-signup"')
     expect(response.body).not_to include("System user token")
     expect(response.body).not_to include("Verify token")
+  end
+
+  it "says so when a connected desk has no webhook subscription" do
+    account.update!(demo_mode: false, waba_id: "111", phone_number_id: "222", access_token: "tok", connected_at: Time.current)
+
+    get settings_path
+
+    expect(response.body).to include("Not subscribed")
+  end
+
+  it "shows a demo desk as not connected, with Connect and no account details" do
+    get settings_path
+
+    expect(response.body).to include('data-connection-state="not_connected"')
+    expect(response.body).to include(">Not connected<")
+    expect(response.body).to include("Connect with Meta")
+    expect(response.body).to include('data-embedded-signup-config-id-value="987654321"')
     expect(response.body).to include(%(data-embedded-signup-version-value="#{Meta::Client::GRAPH_VERSION}"))
+    expect(response.body).to include('data-embedded-signup-target="status"')
+    expect(response.body).not_to include("Webhook subscription")
+  end
+
+  it "shows the connected state after a successful Embedded Signup round trip" do
+    stub_meta = ->(account:, **) do
+      account.update!(
+        demo_mode: false, waba_id: "111", phone_number_id: "222", access_token: "tok",
+        connected_at: Time.current, subscribed_at: Time.current
+      )
+      true
+    end
+    allow(Meta::EmbeddedSignup).to receive(:connect, &stub_meta)
+
+    post "/settings/embedded_signup", params: { code: "good_CODE-1", waba_id: "111", phone_number_id: "222" }
+    follow_redirect!
+
+    expect(response.body).to include("WhatsApp connected.")
+    expect(response.body).to include('data-connection-state="connected"')
+    expect(response.body).not_to include("Connect with Meta")
+  end
+
+  it "keeps showing Connect and Meta's reason when the code exchange fails" do
+    allow(Meta::EmbeddedSignup).to receive(:connect) do |account:, **|
+      account.errors.add(:base, "Meta did not accept the signup code: This authorization code has been used")
+      false
+    end
+
+    post "/settings/embedded_signup", params: { code: "good_CODE-1", waba_id: "111", phone_number_id: "222" }
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("This authorization code has been used")
+    expect(response.body).to include('data-connection-state="not_connected"')
+    expect(response.body).to include("Connect with Meta")
+  end
+
+  it "sends a reload of the signup URL back to the connection page" do
+    get "/settings/embedded_signup"
+
+    expect(response).to redirect_to("/settings")
+  end
+
+  it "offers the signup script again only to reconnect a live desk" do
+    account.update!(demo_mode: false, waba_id: "111", phone_number_id: "222", access_token: "tok", reconnect_required: true)
+
+    get settings_path
+
+    expect(response.body).to include("Reconnect")
+    expect(response.body).to include('data-embedded-signup-app-id-value="1234567890"')
+    expect(response.body).to include("Disconnect")
   end
 
   it "allows the Facebook SDK and signup frames in the content security policy" do
@@ -181,6 +259,6 @@ RSpec.describe "Connection page", type: :request do
     finish = source[/FINISH["'][\s\S]{0,700}/]
     expect(finish).to include("waba_id")
     expect(finish).to include("phone_number_id")
-    expect(finish).to include("/settings/embedded_signup")
+    expect(source).to include("/settings/embedded_signup")
   end
 end

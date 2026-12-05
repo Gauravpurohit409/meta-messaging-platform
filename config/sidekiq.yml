@@ -1,4 +1,8 @@
-:concurrency: 5
+:concurrency: <%= ENV.fetch("SIDEKIQ_CONCURRENCY", 5) %>
+# A job scheduled a few seconds ahead (demo template review, delivery receipts,
+# staggered sends) waits for the next scheduled-set poll. Sidekiq's default is
+# about five seconds per poll; one keeps a "3 second" review near three seconds.
+:average_scheduled_poll_interval: 1
 :queues:
   - [messages, 3]
   - [campaigns, 2]

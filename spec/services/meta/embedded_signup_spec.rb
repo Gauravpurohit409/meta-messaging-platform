@@ -48,6 +48,8 @@ RSpec.describe "Meta::EmbeddedSignup" do
       expect(account.display_phone).to eq("+1 555 0100")
       expect(account.quality_rating).to eq("GREEN")
       expect(account.messaging_limit).to eq("TIER_1K")
+      expect(account.connected?).to be(true)
+      expect(account.subscribed?).to be(true)
       expect(account.connected_at).to be_present
       expect(account.registration_pin).to match(/\A\d{6}\z/)
 
@@ -220,6 +222,27 @@ RSpec.describe "Meta::EmbeddedSignup" do
       expect(account.reload.access_token).to be_nil
       expect(account.demo_mode).to be(true)
       expect(account.waba_id).to be_nil
+    end
+
+    it "tells the owner which step Meta refused and why" do
+      stub_graph do |stubs|
+        stubs.get(%r{/oauth/access_token}) do
+          [ 400, json_headers, meta_error("This authorization code has expired", 100) ]
+        end
+      end
+
+      expect(connect).to be(false)
+      expect(account.errors.full_messages.join).to include("Meta did not accept the signup code: This authorization code has expired")
+    end
+
+    it "reports a Meta reply that is not JSON instead of raising" do
+      stub_graph do |stubs|
+        stubs.get(%r{/oauth/access_token}) { [ 200, { "Content-Type" => "application/json" }, "not json" ] }
+      end
+
+      expect { connect }.not_to raise_error
+      expect(account.errors).not_to be_empty
+      expect(account.reload.demo_mode).to be(true)
     end
 
     it "does not keep the token when the registration PIN is rejected" do

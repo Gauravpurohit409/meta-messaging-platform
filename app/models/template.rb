@@ -275,6 +275,7 @@ class Template < ApplicationRecord
   def broadcast_status_change
     broadcast_replace_to [ user, :templates ], target: self, partial: "templates/row", locals: { template: self }
     broadcast_replace_to self, target: "template_status_panel", partial: "templates/status_panel", locals: { template: self }
+    broadcast_refresh_to self
   rescue StandardError => error
     Rails.logger.warn("Template broadcast skipped: #{error.class}: #{error.message}")
   end

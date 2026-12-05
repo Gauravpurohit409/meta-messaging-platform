@@ -59,6 +59,12 @@ redis-server --daemonize yes
 
 Demo mode can still store a token for rehearsal. It does not call Meta.
 
+The Connection page shows whether the desk is connected. A connected desk lists the WhatsApp Business account id, phone number id, the number customers see, the business name, and whether the webhook subscription is in place, and it offers Disconnect instead of Connect. A desk that is not connected offers Connect with Meta. If Meta refuses a step (the code exchange, the webhook subscription, or the phone number registration), the page stays on Connect and names the step and Meta's reason.
+
+### Template submission errors
+
+Submitting a template for review calls Meta straight away. When Meta accepts it the template is pending the moment the page reloads. When Meta refuses it the template stays a draft and the template page keeps showing Meta's reason, error code, subcode, and trace id until the next successful submission. An expired token asks you to reconnect.
+
 ### Uploaded media
 
 Template samples and campaign media can be uploaded and are stored with Active Storage. On Render the web service keeps them on a persistent disk (`ACTIVE_STORAGE_ROOT`). Meta downloads uploaded campaign media from the web service, so set `APP_HOST` to its public hostname on both the web service and the worker (the web service falls back to `RENDER_EXTERNAL_HOSTNAME`). When a template is submitted live, the sample is sent to Meta's resumable upload API, which needs `META_APP_ID`.
@@ -83,6 +89,8 @@ bundle exec rspec
 | `meta-messaging-worker` | Starter | Sidekiq. Sends campaigns and processes webhooks. |
 | `meta-messaging-retention` | Starter | Daily purge of old webhook events and old recipients. |
 
+Sidekiq reads `SIDEKIQ_CONCURRENCY` (default 5) and the database pool is sized to the larger of that and `RAILS_MAX_THREADS`, so every worker thread has a connection. The worker polls the scheduled set every second or so, which keeps the "three seconds" demo review close to three seconds.
+
 The first deploy migrates and seeds the demo desk (`demo@marquee.test` / `password123`). The health check is `/up`.
 
 `bundle install` prints a Tailwind note that says to pin `tailwindcss-rails` to `~> 3.3.1`. Ignore that note. This app is already on Tailwind v4, and that pin would break the stylesheet.
@@ -94,3 +102,8 @@ After the services are up, open the web service URL, sign in, and use Connection
 The blueprint generates the Active Record encryption keys on the web service and copies them to the worker. Leave those in place after a WhatsApp token has been saved. `SECRET_KEY_BASE` can stay blank; the app supplies one when Render does not.
 
 `SUPPORT_EMAIL` defaults to tech.admin@techspiirehub.com. That address is who a business emails to ask for deletion. Set `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, and `SMTP_PASSWORD` before you require email confirmation. Until `SMTP_ADDRESS` is set, production lets a new desk sign in without a confirmation email and logs a warning at boot. `RETENTION_WEBHOOK_DAYS` defaults to 30 and covers webhook events and inbound replies. `RETENTION_RECIPIENT_DAYS` defaults to 180. Marketing campaigns saved before opt-in tracking have no consent rows, so they need a new opt-in before they can launch.
+
+
+### If jobs seem stuck on Render
+
+Template reviews in demo mode, campaign sends, delivery receipts, and webhook processing all run on the `meta-messaging-worker` service. Open it in the Render dashboard and check that it is **Live** and that its logs show `Sidekiq ... starting` followed by jobs being processed. A worker that is redeploying, crash looping, or suspended leaves everything it should run waiting in Redis. The web service and the worker must show the same `REDIS_URL` and `DATABASE_URL` (the blueprint wires both to the same key-value store and database), and the worker needs `APP_HOST` set to the web service's public hostname when campaigns send media.

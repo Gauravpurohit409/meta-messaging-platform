@@ -1,4 +1,7 @@
 <% content_for :title, "#{@template.name} — #{app_name}" %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-preview">
+<% end %>
 <% content_for :heading, @template.name %>
 <% content_for :subheading, "#{@template.category_name} · #{@template.type_label} · #{@template.language_name}" %>
 <% content_for :actions do %>

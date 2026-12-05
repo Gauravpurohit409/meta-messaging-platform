@@ -6,27 +6,7 @@
 
 <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
   <div class="space-y-5">
-    <div class="rounded-3xl bg-white p-5 ring-1 ring-[#e4dccf] sm:p-6">
-      <h2 class="font-medium">Connect a live WhatsApp account</h2>
-      <% if @account.business_name.present? %>
-        <p class="mt-1 text-sm text-[#5c564e]"><%= @account.business_name %><%= " · #{@account.display_phone}" if @account.display_phone.present? %></p>
-      <% end %>
-      <% if Meta::AppConfig.embedded_signup_ready? %>
-        <p class="mt-2 text-sm leading-relaxed text-[#5c564e]">
-          <% if @account.demo_mode? %>
-            Connecting your WhatsApp Business account through Meta turns demo mode off, and messages are then sent for real.
-          <% else %>
-            This desk is live. Disconnecting returns it to demo mode.
-          <% end %>
-        </p>
-        <button type="button" class="<%= btn_primary %> mt-4" data-controller="embedded-signup" data-embedded-signup-app-id-value="<%= Meta::AppConfig.app_id %>" data-embedded-signup-config-id-value="<%= Meta::AppConfig.embedded_signup_configuration_id %>" data-embedded-signup-version-value="<%= Meta::Client::GRAPH_VERSION %>" data-action="embedded-signup#start"><%= @account.reconnect_required? ? "Reconnect" : "Connect with Meta" %></button>
-        <% unless @account.demo_mode? %>
-          <%= button_to "Disconnect", "#{settings_path}/embedded_signup", method: :delete, class: "#{btn_secondary} mt-3", form: { class: "mt-3" } %>
-        <% end %>
-      <% else %>
-        <p class="mt-2 text-sm leading-relaxed text-[#5c564e]">Embedded Signup is not configured. Set the Meta app id, app secret, and configuration id before a business can connect. Until then this desk stays in demo mode.</p>
-      <% end %>
-    </div>
+    <%= render "connection_status", account: @account %>
 
     <% if @account.demo_mode? %>
       <%= form_with model: @account, url: settings_path, method: :patch, class: "space-y-5" do |form| %>

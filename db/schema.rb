@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_03_120000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_04_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -143,6 +143,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_03_120000) do
     t.string "template_type", default: "TEXT", null: false
     t.string "header_format"
     t.string "sample_media_url"
+    t.text "submission_error"
     t.index ["meta_template_id"], name: "index_templates_on_meta_template_id"
     t.index ["status"], name: "index_templates_on_status"
     t.index ["template_type"], name: "index_templates_on_template_type"
@@ -201,6 +202,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_03_120000) do
     t.datetime "connected_at"
     t.boolean "restricted", default: false, null: false
     t.boolean "reconnect_required", default: false, null: false
+    t.datetime "subscribed_at"
     t.index ["phone_number_id"], name: "index_whatsapp_accounts_on_phone_number_id", unique: true
     t.index ["user_id"], name: "index_whatsapp_accounts_on_user_id", unique: true
     t.index ["waba_id"], name: "index_whatsapp_accounts_on_waba_id", unique: true
