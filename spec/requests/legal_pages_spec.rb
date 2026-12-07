@@ -9,7 +9,7 @@ RSpec.describe "Legal pages", type: :request do
     expect(response.body).to include("30")
     expect(response.body).to include("180")
     expect(response.body).to include("WhatsApp")
-    expect(response.body).to include("tech.admin@techspiirehub.com")
+    expect(response.body).to include("mrigank.nehra@novacapitaaldxb.com")
     expect(response.body).to include("opt out")
     expect(response.body).to include("7 December 2026")
     expect(response.body).to include("We do not sell personal data.")

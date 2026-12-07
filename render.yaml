@@ -72,7 +72,7 @@ services:
       - key: META_GRAPH_VERSION
         value: v26.0
       - key: SUPPORT_EMAIL
-        value: tech.admin@techspiirehub.com
+        value: mrigank.nehra@novacapitaaldxb.com
       - key: SMTP_ADDRESS
         sync: false
       - key: SMTP_PORT
