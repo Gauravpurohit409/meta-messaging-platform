@@ -16,6 +16,13 @@ RSpec.describe "Legal pages", type: :request do
     expect(response.body).to include("not for children under 18")
     expect(response.body).to include("Render")
     expect(response.body).to include("session cookie")
+    expect(response.body).to include("The site is served over HTTPS.")
+    expect(response.body).not_to include("In production the site is served over HTTPS")
+    expect(response.body).to include("hash of the number")
+    expect(response.body).to include("uploaded header media")
+    expect(response.body).to include("/webhooks/data_deletion")
+    expect(response.body).to include("confirmation code")
+    expect(response.body).to include("#{Retention.webhook_days} days")
 
     get terms_path
     expect(response).to have_http_status(:ok)

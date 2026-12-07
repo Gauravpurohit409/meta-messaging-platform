@@ -9,6 +9,7 @@ class User < ApplicationRecord
   has_many :campaigns, dependent: :destroy
   has_many :templates, dependent: :destroy
   has_many :consents, dependent: :destroy
+  has_many :marketing_suppressions, dependent: :destroy
   has_many :inbound_messages, through: :whatsapp_account
 
   validates :name, presence: true, length: { maximum: 80 }

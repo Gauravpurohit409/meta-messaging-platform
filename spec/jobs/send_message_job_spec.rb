@@ -73,6 +73,19 @@ RSpec.describe SendMessageJob do
     expect(recipient.error_message).to match(/opted out/i)
   end
 
+  it "does not send marketing after the phone was deleted and only the opt-out hash remains" do
+    user = create(:user)
+    recipient = running_campaign(user, category: "MARKETING")
+    Consent.revoke!(user: user, phone_number: recipient.phone_number, reason: "stop")
+    Privacy::ErasePhone.call(user: user, phone_number: recipient.phone_number)
+    replacement = recipient.campaign.recipients.create!(phone_number: recipient.phone_number, status: "queued")
+    expect(Meta::Client).not_to receive(:new)
+
+    described_class.perform_now(replacement.id)
+
+    expect(replacement.reload.error_code).to eq("opted_out")
+  end
+
   it "still sends a utility message to someone who opted out" do
     user = create(:user)
     recipient = running_campaign(user, category: "UTILITY")

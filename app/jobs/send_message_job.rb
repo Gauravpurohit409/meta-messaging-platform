@@ -14,8 +14,9 @@ class SendMessageJob < ApplicationJob
     end
 
     template = campaign.template_for(recipient)
-    if template.category == "MARKETING" &&
-        Consent.where(user_id: campaign.user_id, phone_number: recipient.phone_number).where.not(revoked_at: nil).exists?
+    opted_out = Consent.where(user_id: campaign.user_id, phone_number: recipient.phone_number).where.not(revoked_at: nil).exists? ||
+      MarketingSuppression.suppressed?(user: campaign.user, phone_number: recipient.phone_number)
+    if template.category == "MARKETING" && opted_out
       recipient.mark_failed!(code: "opted_out", message: "This person opted out of marketing messages")
       return
     end

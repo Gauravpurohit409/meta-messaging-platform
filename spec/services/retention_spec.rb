@@ -34,6 +34,7 @@ RSpec.describe Retention do
     expect(finished.reload.sent_count).to eq(sent_count)
     expect(result[:webhook_events]).to eq(1)
     expect(result[:campaign_recipients]).to eq(1)
+    expect(result[:data_deletion_requests]).to eq(0)
   end
 
   it "deletes old inbound replies and recipients of failed campaigns that never recorded a completion time" do
@@ -63,6 +64,17 @@ RSpec.describe Retention do
     expect(InboundMessage.find_by(id: fresh_reply.id)).to be_present
     expect(CampaignRecipient.find_by(id: recipient.id)).to be_nil
     expect(result[:inbound_messages]).to eq(1)
+  end
+
+  it "deletes data-deletion records, including the Meta user id, after the webhook window" do
+    old = DataDeletionRequest.create!(meta_user_id: "42", created_at: 31.days.ago, updated_at: 31.days.ago)
+    fresh = DataDeletionRequest.create!(meta_user_id: "99")
+
+    result = described_class.purge!
+
+    expect(DataDeletionRequest.find_by(id: old.id)).to be_nil
+    expect(DataDeletionRequest.find_by(id: fresh.id)).to be_present
+    expect(result[:data_deletion_requests]).to eq(1)
   end
 
   it "honors a shorter webhook window and ignores bad values" do
