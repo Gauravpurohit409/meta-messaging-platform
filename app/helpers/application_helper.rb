@@ -1,6 +1,7 @@
 module ApplicationHelper
   def app_name
-    Meta::AppConfig.display_name
+    name = Meta::AppConfig.display_name
+    name == "Marquee" ? "Poster" : name
   end
 
   def app_support_email
