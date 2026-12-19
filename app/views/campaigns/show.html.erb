@@ -13,7 +13,7 @@
 <%= render "campaigns/stats", campaign: @campaign %>
 
 <% if @campaign.template.media_type? %>
-  <div class="mt-5 rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6" data-testid="campaign-media">
+  <div class="mt-5 rounded-3xl bg-white p-5 ring-1 ring-[#e4dccf] sm:p-6" data-testid="campaign-media">
     <h2 class="font-medium"><%= @campaign.template.type_label %> sent with this campaign</h2>
     <div class="mt-3 max-w-xs">
       <%= render "shared/media_preview", media: header_media_for(@campaign.template.header_format, @campaign.media, @campaign.media_url) %>
@@ -22,17 +22,17 @@
 <% end %>
 
 <% if @campaign.draft? %>
-  <%= form_with url: launch_campaign_path(@campaign), method: :post, class: "mt-5 rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6" do %>
+  <%= form_with url: launch_campaign_path(@campaign), method: :post, class: "mt-5 rounded-3xl bg-white p-5 ring-1 ring-[#e4dccf] sm:p-6" do %>
     <h2 class="font-medium">Launch</h2>
-    <p class="mt-1 text-sm leading-relaxed text-[#5c6b63]">Leave the time empty to send now. Sidekiq paces the send so it stays under WhatsApp's throughput.</p>
+    <p class="mt-1 text-sm leading-relaxed text-[#5c564e]">Leave the time empty to send now. Sidekiq paces the send so it stays under WhatsApp's throughput.</p>
     <% if current_user.whatsapp_account.demo_mode? %>
-      <p class="mt-2 text-sm text-[#6a776f]">Demo rule: numbers ending in 0000 fail delivery. Everyone else is marked delivered a moment later.</p>
+      <p class="mt-2 text-sm text-[#6d645b]">Demo rule: numbers ending in 0000 fail delivery. Everyone else is marked delivered a moment later.</p>
     <% end %>
     <label class="mt-4 block text-sm">
       Version B template
       <%= select_tag :variant_template_id, options_for_select([ [ "No A/B test", "" ] ] + current_user.templates.approved.where.not(id: @campaign.template_id).order(:name).map { |template| [ template.campaign_option_label, template.id ] }, @campaign.variant_template_id), class: field_class %>
     </label>
-    <p class="mt-2 text-xs text-[#6a776f]">Leave this empty to send version A to everyone. Otherwise people alternate between A and B.</p>
+    <p class="mt-2 text-xs text-[#6d645b]">Leave this empty to send version A to everyone. Otherwise people alternate between A and B.</p>
     <label class="mt-4 block text-sm">
       Schedule for later
       <input type="datetime-local" name="scheduled_at" class="<%= field_class %> sm:max-w-xs">
@@ -43,9 +43,9 @@
   <%= button_to "Clear schedule", cancel_campaign_path(@campaign), method: :post, class: "#{btn_secondary} mt-5" %>
 <% end %>
 
-<div class="mt-5 overflow-x-auto rounded-xl bg-white ring-1 ring-[#e2e8e4]">
+<div class="mt-5 overflow-x-auto rounded-3xl bg-white ring-1 ring-[#e4dccf]">
   <table class="min-w-full text-left text-sm">
-    <thead class="text-xs uppercase tracking-wide text-[#6a776f]">
+    <thead class="text-xs uppercase tracking-wide text-[#6d645b]">
       <tr>
         <th class="px-4 py-3 font-medium">Phone</th>
         <th class="px-4 py-3 font-medium">Status</th>

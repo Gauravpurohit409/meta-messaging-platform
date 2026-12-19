@@ -20,23 +20,23 @@
 <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
   <div class="space-y-4">
     <%= render "status_panel", template: @template %>
-    <dl class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+    <dl class="rounded-3xl bg-white p-5 ring-1 ring-[#e4dccf] sm:p-6">
       <div class="grid gap-4 sm:grid-cols-2">
         <div>
-          <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Submitted</dt>
+          <dt class="text-xs uppercase tracking-wide text-[#6d645b]">Submitted</dt>
           <dd class="mt-1"><%= stamp(@template.submitted_at) %></dd>
         </div>
         <div>
-          <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Approved</dt>
+          <dt class="text-xs uppercase tracking-wide text-[#6d645b]">Approved</dt>
           <dd class="mt-1"><%= stamp(@template.approved_at) %></dd>
         </div>
       </div>
       <% if @template.example_values.any? %>
         <div class="mt-5">
-          <dt class="text-xs uppercase tracking-wide text-[#6a776f]">Samples</dt>
+          <dt class="text-xs uppercase tracking-wide text-[#6d645b]">Samples</dt>
           <dd class="mt-2 flex flex-wrap gap-2">
             <% @template.example_values.each do |key, value| %>
-              <span class="rounded-full bg-[#f3f6f4] px-3 py-1 text-xs"><%= @template.parameter_label(key) %>: <%= value %></span>
+              <span class="rounded-full bg-[#f4f0e6] px-3 py-1 text-xs"><%= @template.parameter_label(key) %>: <%= value %></span>
             <% end %>
           </dd>
         </div>
