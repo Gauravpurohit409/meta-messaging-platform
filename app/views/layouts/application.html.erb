@@ -11,63 +11,89 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="min-h-screen bg-[#f4f0e6] text-[#1c1915] antialiased">
+  <body class="min-h-screen bg-[#f3f6f4] text-[#1b2420] antialiased">
     <%= render "shared/flash" %>
 
     <% if content_for?(:unframed) %>
       <%= yield %>
     <% else %>
-      <div data-controller="nav" class="relative min-h-screen lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
-        <aside data-nav-target="panel" class="hidden bg-[#14241c] text-[#f4f0e6] max-lg:absolute max-lg:inset-x-0 max-lg:top-14 max-lg:z-40 max-lg:shadow-xl lg:block lg:min-h-screen">
-          <div class="flex h-full flex-col px-4 py-6">
-            <%= link_to dashboard_path, class: "block px-2" do %>
-              <p class="font-serif text-3xl leading-none"><%= app_name %></p>
-              <p class="mt-2 text-xs tracking-wide text-[#b7c7bb]">WhatsApp desk</p>
+      <div data-controller="nav" class="relative min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+        <aside data-nav-target="panel" class="hidden border-r border-[#e2e8e4] bg-white max-lg:absolute max-lg:inset-x-0 max-lg:top-14 max-lg:z-40 max-lg:shadow-xl lg:flex lg:min-h-screen lg:flex-col">
+          <div class="flex h-full flex-col px-4 py-5">
+            <%= link_to dashboard_path, class: "flex items-center gap-3 px-2" do %>
+              <span class="grid h-9 w-9 place-items-center rounded-lg bg-[#128c4a] text-sm font-bold text-white"><%= app_name.to_s.first %></span>
+              <span>
+                <span class="block text-base font-semibold leading-none text-[#12352a]"><%= app_name %></span>
+                <span class="mt-1 block text-xs text-[#6a776f]">WhatsApp workspace</span>
+              </span>
             <% end %>
 
-            <nav class="mt-8 space-y-1" aria-label="Primary">
-              <%= link_to "Desk", dashboard_path, class: nav_class(dashboard_path) %>
-              <%= link_to "Templates", templates_path, class: nav_class(templates_path) %>
-              <%= link_to "Campaigns", campaigns_path, class: nav_class(campaigns_path) %>
-              <%= link_to "Connection", settings_path, class: nav_class(settings_path) %>
-              <%= link_to "Inbox", inbox_path, class: nav_class(inbox_path) %>
+            <nav class="mt-7 space-y-1" aria-label="Primary">
+              <%= link_to dashboard_path, class: nav_class(dashboard_path) do %>
+                <%= nav_icon(:dashboard) %> Dashboard
+              <% end %>
+              <%= link_to inbox_path, class: nav_class(inbox_path) do %>
+                <%= nav_icon(:chat) %> Live Chat
+              <% end %>
+              <%= link_to campaigns_path, class: nav_class(campaigns_path) do %>
+                <%= nav_icon(:campaigns) %> Campaigns
+              <% end %>
+              <%= link_to contacts_inbox_path, class: nav_item_class(nav_active?(contacts_inbox_path)) do %>
+                <%= nav_icon(:contacts) %> Contacts
+              <% end %>
+              <%= link_to templates_path, class: nav_class(templates_path) do %>
+                <%= nav_icon(:templates) %> Templates
+              <% end %>
+              <%= link_to settings_path, class: nav_class(settings_path) do %>
+                <%= nav_icon(:connection) %> Connection
+              <% end %>
             </nav>
 
             <% if current_user.whatsapp_account.demo_mode? %>
-              <p class="mt-6 rounded-2xl bg-white/10 px-3 py-3 text-xs leading-relaxed text-[#d5e4d8]">Demo mode is on. Reviews and delivery stay inside <%= app_name %>.</p>
+              <p class="mt-6 rounded-lg bg-[#f3f6f4] px-3 py-3 text-xs leading-relaxed text-[#5c6b63]">Demo mode is on. Reviews and delivery stay inside <%= app_name %>.</p>
             <% else %>
-              <p class="mt-6 rounded-2xl bg-[#1f7a45]/40 px-3 py-3 text-xs leading-relaxed text-white">Live Meta connection.</p>
+              <p class="mt-6 rounded-lg bg-[#e7f6ee] px-3 py-3 text-xs leading-relaxed text-[#0e733c]">Live Meta connection.</p>
             <% end %>
 
-            <div class="mt-auto px-2 pt-8">
+            <div class="mt-auto border-t border-[#e2e8e4] px-2 pt-4">
               <p class="text-sm font-medium"><%= current_user.name %></p>
               <% if current_user.company.present? %>
-                <p class="text-xs text-[#b7c7bb]"><%= current_user.company %></p>
+                <p class="text-xs text-[#6a776f]"><%= current_user.company %></p>
               <% end %>
-              <div class="mt-3 flex items-center gap-4 text-sm">
-                <%= link_to "Account", edit_user_registration_path, class: "text-[#d5e4d8] hover:text-white" %>
-                <%= link_to "Privacy", privacy_path, class: "text-[#d5e4d8] hover:text-white" %>
-                <%= link_to "Terms", terms_path, class: "text-[#d5e4d8] hover:text-white" %>
-                <%= button_to "Sign out", destroy_user_session_path, method: :delete, class: "bg-transparent p-0 text-sm text-[#b7c7bb] hover:text-white", form: { class: "inline" } %>
+              <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                <%= link_to "Account", edit_user_registration_path, class: "text-[#3d4a44] hover:text-[#0e733c]" %>
+                <%= link_to "Privacy", privacy_path, class: "text-[#3d4a44] hover:text-[#0e733c]" %>
+                <%= link_to "Terms", terms_path, class: "text-[#3d4a44] hover:text-[#0e733c]" %>
+                <%= button_to "Sign out", destroy_user_session_path, method: :delete, class: "bg-transparent p-0 text-sm text-[#6a776f] hover:text-[#0e733c]", form: { class: "inline" } %>
               </div>
             </div>
           </div>
         </aside>
 
         <div class="min-w-0">
-          <header class="flex items-center justify-between border-b border-[#e4dccf] px-4 py-3 lg:hidden">
-            <%= link_to app_name, dashboard_path, class: "font-serif text-2xl" %>
-            <button type="button" class="rounded-full px-3 py-1.5 text-sm ring-1 ring-[#e4dccf]" data-action="nav#toggle">Menu</button>
+          <header class="flex items-center justify-between border-b border-[#e2e8e4] bg-white px-4 py-3 lg:hidden">
+            <%= link_to app_name, dashboard_path, class: "text-lg font-semibold text-[#12352a]" %>
+            <button type="button" class="rounded-lg px-3 py-1.5 text-sm ring-1 ring-[#d7e0db]" data-action="nav#toggle">Menu</button>
           </header>
 
-          <main class="px-4 py-6 sm:px-8 lg:px-10 lg:py-10">
+          <div class="hidden items-center justify-between border-b border-[#e2e8e4] bg-white px-8 py-3 lg:flex">
+            <p class="text-sm text-[#5c6b63]">
+              <% if current_user.whatsapp_account.demo_mode? %>
+                WhatsApp API · <span class="font-medium text-[#8a5a10]">Demo</span>
+              <% else %>
+                WhatsApp API · <span class="font-medium text-[#0e733c]">Live</span>
+              <% end %>
+            </p>
+          </div>
+
+          <main class="px-4 py-6 sm:px-8 lg:px-8 lg:py-8">
             <div class="mx-auto max-w-6xl">
               <% if content_for?(:heading) %>
-                <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+                <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
                   <div class="max-w-2xl">
-                    <h1 class="font-serif text-4xl tracking-tight text-[#14241c] sm:text-5xl"><%= yield :heading %></h1>
+                    <h1 class="text-2xl font-semibold tracking-tight text-[#12352a] sm:text-3xl"><%= yield :heading %></h1>
                     <% if content_for?(:subheading) %>
-                      <p class="mt-3 text-base leading-relaxed text-[#5c564e]"><%= yield :subheading %></p>
+                      <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]"><%= yield :subheading %></p>
                     <% end %>
                   </div>
                   <% if content_for?(:actions) %>

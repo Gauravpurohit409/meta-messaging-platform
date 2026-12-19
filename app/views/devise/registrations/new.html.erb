@@ -14,14 +14,14 @@
       <%= f.label :password, class: label_class %>
       <%= f.password_field :password, autocomplete: "new-password", required: true, class: field_class %>
       <% if @minimum_password_length %>
-        <p class="-mt-2 text-xs text-[#6d645b]"><%= @minimum_password_length %> characters minimum.</p>
+        <p class="-mt-2 text-xs text-[#6a776f]"><%= @minimum_password_length %> characters minimum.</p>
       <% end %>
       <%= f.label :password_confirmation, "Confirm password", class: label_class %>
       <%= f.password_field :password_confirmation, autocomplete: "new-password", required: true, class: field_class %>
       <%= f.submit "Create the desk", class: "#{btn_primary} w-full" %>
     </div>
   <% end %>
-  <div class="mt-6 text-sm text-[#5c564e]">
+  <div class="mt-6 text-sm text-[#5c6b63]">
     <%= render "devise/shared/links" %>
   </div>
 <% end %>

@@ -9,11 +9,12 @@ RSpec.describe "App name", type: :request do
     saved.nil? ? ENV.delete("META_APP_DISPLAY_NAME") : ENV["META_APP_DISPLAY_NAME"] = saved
   end
 
-  it "uses Marquee on the home page by default" do
+  it "uses Poster on the home page by default" do
     get "/"
 
-    expect(response.body).to include("<title>Marquee — WhatsApp templates and campaigns</title>")
-    expect(response.body).to include(">Marquee</p>")
+    expect(response.body).to include("<title>Poster — WhatsApp templates and campaigns</title>")
+    expect(response.body).to include(">Poster</p>")
+    expect(response.body).not_to include(">Marquee</p>")
   end
 
   it "uses META_APP_DISPLAY_NAME on the home page title and header" do
