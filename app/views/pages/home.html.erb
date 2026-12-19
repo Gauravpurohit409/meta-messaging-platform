@@ -1,9 +1,9 @@
 <% content_for :title, "#{app_name} — WhatsApp templates and campaigns" %>
 <% content_for :unframed, "true" %>
 
-<div class="min-h-screen">
+<div class="min-h-screen bg-[#f3f6f4]">
   <header class="mx-auto flex max-w-6xl items-center justify-between px-5 py-6">
-    <p class="font-serif text-3xl text-[#14241c]"><%= app_name %></p>
+    <p class="text-2xl font-semibold text-[#12352a]"><%= app_name %></p>
     <div class="flex items-center gap-2">
       <%= link_to "Sign in", new_user_session_path, class: btn_secondary %>
       <%= link_to "Open a desk", new_user_registration_path, class: btn_primary %>
@@ -12,14 +12,14 @@
 
   <section class="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-6 lg:grid-cols-[minmax(0,1.15fr)_320px] lg:pt-10">
     <div>
-      <p class="text-sm font-medium uppercase tracking-[0.18em] text-[#1f7a45]">WhatsApp Business desk</p>
-      <h1 class="mt-4 max-w-xl font-serif text-5xl leading-[1.02] tracking-tight text-[#14241c] sm:text-6xl">Get the template approved. Then send the campaign.</h1>
-      <p class="mt-6 max-w-xl text-lg leading-relaxed text-[#3d3832]"><%= app_name %> is where a business drafts a WhatsApp template, submits it to Meta, and — once it is approved — sends it to customers who opted in.</p>
+      <p class="text-sm font-semibold uppercase tracking-[0.16em] text-[#128c4a]">WhatsApp Business workspace</p>
+      <h1 class="mt-4 max-w-xl text-4xl font-semibold leading-[1.1] tracking-tight text-[#12352a] sm:text-5xl">Get the template approved. Then send the campaign.</h1>
+      <p class="mt-6 max-w-xl text-lg leading-relaxed text-[#3d4a44]"><%= app_name %> is where a business drafts a WhatsApp template, submits it to Meta, and — once it is approved — sends it to customers who opted in.</p>
       <div class="mt-8 flex flex-wrap gap-3">
         <%= link_to "Start with a template", new_user_registration_path, class: btn_primary %>
         <%= link_to "Use the demo desk", new_user_session_path, class: btn_secondary %>
       </div>
-      <p class="mt-4 text-sm text-[#6d645b]">Demo desk: demo@marquee.test · password123</p>
+      <p class="mt-4 text-sm text-[#6a776f]">Demo desk: demo@marquee.test · password123</p>
     </div>
 
     <%= render "shared/phone",
@@ -30,27 +30,27 @@
           buttons: ["Track order"] %>
   </section>
 
-  <section class="border-t border-[#e4dccf] bg-[#fbf8f3]">
+  <section class="border-t border-[#e2e8e4] bg-white">
     <div class="mx-auto grid max-w-6xl gap-8 px-5 py-14 md:grid-cols-3">
       <article>
-        <p class="font-serif text-3xl text-[#1f7a45]">01</p>
-        <h2 class="mt-3 text-lg font-medium">Write the template</h2>
-        <p class="mt-2 text-sm leading-relaxed text-[#5c564e]">Header, body, footer, and up to three buttons. Variables look like {{1}}. Meta will not approve a message that starts or ends with one.</p>
+        <p class="text-sm font-semibold text-[#128c4a]">01</p>
+        <h2 class="mt-3 text-lg font-semibold">Write the template</h2>
+        <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]">Header, body, footer, and up to three buttons. Variables look like {{1}}. Meta will not approve a message that starts or ends with one.</p>
       </article>
       <article>
-        <p class="font-serif text-3xl text-[#1f7a45]">02</p>
-        <h2 class="mt-3 text-lg font-medium">Wait for Meta</h2>
-        <p class="mt-2 text-sm leading-relaxed text-[#5c564e]">Marketing, utility, and authentication templates are reviewed. <%= app_name %> listens for the status webhook and moves the card when Meta decides.</p>
+        <p class="text-sm font-semibold text-[#128c4a]">02</p>
+        <h2 class="mt-3 text-lg font-semibold">Wait for Meta</h2>
+        <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]">Marketing, utility, and authentication templates are reviewed. <%= app_name %> listens for the status webhook and moves the card when Meta decides.</p>
       </article>
       <article>
-        <p class="font-serif text-3xl text-[#1f7a45]">03</p>
-        <h2 class="mt-3 text-lg font-medium">Launch the campaign</h2>
-        <p class="mt-2 text-sm leading-relaxed text-[#5c564e]">Pick an approved template, paste numbers or a CSV, and Sidekiq sends them through the Cloud API under the throughput limit.</p>
+        <p class="text-sm font-semibold text-[#128c4a]">03</p>
+        <h2 class="mt-3 text-lg font-semibold">Launch the campaign</h2>
+        <p class="mt-2 text-sm leading-relaxed text-[#5c6b63]">Pick an approved template, paste numbers or a CSV, and Sidekiq sends them through the Cloud API under the throughput limit.</p>
       </article>
     </div>
   </section>
 
-  <footer class="mx-auto max-w-6xl px-5 py-8 text-sm text-[#6d645b]">
+  <footer class="mx-auto max-w-6xl px-5 py-8 text-sm text-[#6a776f]">
     Meta reviews every template and bills each delivered message. <%= app_name %> does not send anything to people who are not on the list you upload.
     <%= link_to "Privacy", privacy_path %> · <%= link_to "Terms", terms_path %>
   </footer>

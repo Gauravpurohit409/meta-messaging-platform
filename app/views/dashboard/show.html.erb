@@ -1,38 +1,71 @@
-<% content_for :title, "Desk — #{app_name}" %>
+<% content_for :title, "Dashboard — #{app_name}" %>
 <% content_for :heading, "#{greeting}, #{current_user.name.split.first}" %>
-<% content_for :subheading, "Templates move from draft to Meta review, then into campaigns once they are approved." %>
+<% content_for :subheading, "Connect WhatsApp, get a template approved, then broadcast it to people who opted in." %>
 <% content_for :actions do %>
+  <%= link_to "New campaign", new_campaign_path, class: btn_secondary %>
   <%= link_to "New template", new_template_path, class: btn_primary %>
 <% end %>
 
-<section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-  <% [
-    ["Approved", @templates.where(status: "approved").count, templates_path(status: "approved")],
-    ["In review", @templates.where(status: "pending").count, templates_path(status: "pending")],
-    ["Rejected", @templates.where(status: "rejected").count, templates_path(status: "rejected")],
-    ["Delivered", current_user.campaigns.sum(:delivered_count), campaigns_path]
-  ].each do |label, value, path| %>
-    <%= link_to path, class: "rounded-3xl bg-white px-5 py-4 ring-1 ring-[#e4dccf] transition hover:-translate-y-0.5" do %>
-      <p class="text-sm text-[#6d645b]"><%= label %></p>
-      <p class="mt-2 font-serif text-4xl text-[#14241c]"><%= value %></p>
-    <% end %>
+<section class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+  <%= link_to settings_path, class: "rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]" do %>
+    <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">WhatsApp API</p>
+    <p class="mt-2 text-lg font-semibold text-[#12352a]"><%= @account.demo_mode? ? "Demo" : "Live" %></p>
+    <p class="mt-1 text-sm text-[#5c6b63]"><%= @account.demo_mode? ? "Reviews stay inside this workspace" : "Connected to Meta" %></p>
+  <% end %>
+  <%= link_to templates_path(status: "approved"), class: "rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]" do %>
+    <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Approved templates</p>
+    <p class="mt-2 text-3xl font-semibold text-[#12352a]"><%= @templates.where(status: "approved").count %></p>
+  <% end %>
+  <%= link_to templates_path(status: "pending"), class: "rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]" do %>
+    <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">In review</p>
+    <p class="mt-2 text-3xl font-semibold text-[#12352a]"><%= @templates.where(status: "pending").count %></p>
+  <% end %>
+  <%= link_to campaigns_path, class: "rounded-xl bg-white px-4 py-4 ring-1 ring-[#e2e8e4]" do %>
+    <p class="text-xs font-medium uppercase tracking-wide text-[#6a776f]">Delivered</p>
+    <p class="mt-2 text-3xl font-semibold text-[#12352a]"><%= current_user.campaigns.sum(:delivered_count) %></p>
   <% end %>
 </section>
 
-<section class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
-  <div class="rounded-3xl bg-white p-5 ring-1 ring-[#e4dccf] sm:p-6">
+<section class="mb-6 rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4]">
+  <h2 class="text-base font-semibold text-[#12352a]">Start here</h2>
+  <ol class="mt-4 grid gap-3 md:grid-cols-4">
+    <li class="rounded-lg bg-[#f3f6f4] p-4">
+      <p class="text-xs font-semibold uppercase tracking-wide text-[#128c4a]">1 · Connection</p>
+      <p class="mt-2 text-sm leading-relaxed text-[#3d4a44]">Confirm demo mode or connect a WhatsApp Business account.</p>
+      <%= link_to "Open connection", settings_path, class: "mt-3 inline-flex text-sm font-semibold text-[#128c4a]" %>
+    </li>
+    <li class="rounded-lg bg-[#f3f6f4] p-4">
+      <p class="text-xs font-semibold uppercase tracking-wide text-[#128c4a]">2 · Templates</p>
+      <p class="mt-2 text-sm leading-relaxed text-[#3d4a44]">Draft a message and submit it to Meta for review.</p>
+      <%= link_to "Open templates", templates_path, class: "mt-3 inline-flex text-sm font-semibold text-[#128c4a]" %>
+    </li>
+    <li class="rounded-lg bg-[#f3f6f4] p-4">
+      <p class="text-xs font-semibold uppercase tracking-wide text-[#128c4a]">3 · Campaigns</p>
+      <p class="mt-2 text-sm leading-relaxed text-[#3d4a44]">Broadcast an approved template to an opted-in list.</p>
+      <%= link_to "Open campaigns", campaigns_path, class: "mt-3 inline-flex text-sm font-semibold text-[#128c4a]" %>
+    </li>
+    <li class="rounded-lg bg-[#f3f6f4] p-4">
+      <p class="text-xs font-semibold uppercase tracking-wide text-[#128c4a]">4 · Live Chat</p>
+      <p class="mt-2 text-sm leading-relaxed text-[#3d4a44]">Read inbound replies, including STOP and START.</p>
+      <%= link_to "Open live chat", inbox_path, class: "mt-3 inline-flex text-sm font-semibold text-[#128c4a]" %>
+    </li>
+  </ol>
+</section>
+
+<section class="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
+  <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
     <div class="flex items-center justify-between gap-3">
-      <h2 class="font-serif text-2xl">Recent campaigns</h2>
-      <%= link_to "All campaigns", campaigns_path, class: "text-sm font-medium text-[#1f7a45]" %>
+      <h2 class="text-lg font-semibold">Recent campaigns</h2>
+      <%= link_to "All campaigns", campaigns_path, class: "text-sm font-semibold text-[#128c4a]" %>
     </div>
     <% if @campaigns.any? %>
-      <ul class="mt-4 divide-y divide-[#efe8da]">
+      <ul class="mt-4 divide-y divide-[#e8eeea]">
         <% @campaigns.each do |campaign| %>
           <li>
             <%= link_to campaign, class: "flex items-center justify-between gap-3 py-3" do %>
               <span>
                 <span class="block font-medium"><%= campaign.name %></span>
-                <span class="text-sm text-[#6d645b]"><%= campaign.template.name %> · <%= pluralize(campaign.total_recipients, "person") %></span>
+                <span class="text-sm text-[#6a776f]"><%= campaign.template.name %> · <%= pluralize(campaign.total_recipients, "person") %></span>
               </span>
               <%= status_pill(campaign.status) %>
             <% end %>
@@ -40,18 +73,27 @@
         <% end %>
       </ul>
     <% else %>
-      <p class="mt-4 text-sm leading-relaxed text-[#5c564e]">No campaigns yet. Approve a template first, then build an audience from people who opted in.</p>
+      <p class="mt-4 text-sm leading-relaxed text-[#5c6b63]">No campaigns yet. Approve a template first, then build an audience from people who opted in.</p>
     <% end %>
   </div>
 
-  <div class="rounded-3xl bg-[#14241c] p-5 text-[#f4f0e6] sm:p-6">
-    <h2 class="font-serif text-2xl">Connection</h2>
-    <% if @account.demo_mode? %>
-      <p class="mt-3 text-sm leading-relaxed text-[#d5e4d8]">Demo mode approves clean templates in a few seconds and marks messages delivered without calling Meta. Turn it off in Connection when you have a WhatsApp Business account, phone number id, and system user token.</p>
-      <%= link_to "Review connection", settings_path, class: "mt-5 inline-flex rounded-full bg-white px-4 py-2 text-sm font-medium text-[#14241c]" %>
-    <% else %>
-      <p class="mt-3 text-sm leading-relaxed text-[#d5e4d8]">Live sends use WABA <%= @account.waba_id %> and phone number id <%= @account.phone_number_id %>.</p>
-      <%= link_to "Edit connection", settings_path, class: "mt-5 inline-flex rounded-full bg-white px-4 py-2 text-sm font-medium text-[#14241c]" %>
-    <% end %>
+  <div class="space-y-4">
+    <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+      <h2 class="text-lg font-semibold">Connection</h2>
+      <% if @account.demo_mode? %>
+        <p class="mt-3 text-sm leading-relaxed text-[#5c6b63]">Demo mode approves clean templates in a few seconds and marks messages delivered without calling Meta. Turn it off in Connection when you have a WhatsApp Business account, phone number id, and system user token.</p>
+        <%= link_to "Review connection", settings_path, class: "#{btn_primary} mt-5" %>
+      <% else %>
+        <p class="mt-3 text-sm leading-relaxed text-[#5c6b63]">Live sends use WABA <%= @account.waba_id %> and phone number id <%= @account.phone_number_id %>.</p>
+        <%= link_to "Edit connection", settings_path, class: "#{btn_primary} mt-5" %>
+      <% end %>
+    </div>
+    <div class="rounded-xl bg-white p-5 ring-1 ring-[#e2e8e4] sm:p-6">
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-lg font-semibold">Contacts</h2>
+        <%= link_to "View all", contacts_inbox_path, class: "text-sm font-semibold text-[#128c4a]" %>
+      </div>
+      <p class="mt-3 text-sm leading-relaxed text-[#5c6b63]"><%= current_user.consents.count %> opted-in numbers on this workspace. Campaign lists and inbound replies also appear under Contacts.</p>
+    </div>
   </div>
 </section>

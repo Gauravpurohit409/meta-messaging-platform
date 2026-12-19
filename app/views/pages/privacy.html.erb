@@ -2,9 +2,9 @@
 <% content_for :unframed, "true" %>
 
 <div class="mx-auto max-w-3xl px-5 py-12">
-  <h1 class="font-serif text-4xl">Privacy</h1>
-  <p class="mt-2 text-sm text-[#6d645b]">Effective 7 December 2026. Last updated 7 December 2026.</p>
-  <div class="mt-6 space-y-4 text-sm leading-relaxed text-[#3d3832]">
+  <h1 class="font-semibold text-4xl">Privacy</h1>
+  <p class="mt-2 text-sm text-[#6a776f]">Effective 7 December 2026. Last updated 7 December 2026.</p>
+  <div class="mt-6 space-y-4 text-sm leading-relaxed text-[#2c3832]">
     <p><%= app_name %> is a desk for businesses sending approved WhatsApp templates to people a business says opted in. It is not a support inbox, it does not offer a free-form reply box, and it is not for children under 18.</p>
     <p>This service is operated as <%= app_name %>. Write to <%= app_support_email %>.</p>
     <p>For the business account we store the name, email, company, and a hashed password, plus the WhatsApp Business account id, phone number id, display phone, business name, quality rating, messaging limit, and access token needed to send. The access token and the phone registration PIN are encrypted. Embedded Signup does not save a Facebook name, email, or picture. When Meta calls the data-deletion callback we keep the Meta user id that arrives with that request, together with a confirmation code, for <%= Retention.webhook_days %> days. The daily purge then deletes that record.</p>

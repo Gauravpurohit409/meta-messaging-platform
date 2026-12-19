@@ -114,7 +114,7 @@ export default class extends Controller {
     this.buttonRows().forEach((row) => {
       if (!row.type || !row.text) return
       const line = document.createElement("div")
-      line.className = "border-t border-[#eee6da] py-2 text-center text-[13px] font-medium text-[#1a6b8a]"
+      line.className = "border-t border-[#e6eee9] py-2 text-center text-[13px] font-medium text-[#1a6b8a]"
       line.textContent = row.text
       this.previewButtonsTarget.appendChild(line)
     })
@@ -135,7 +135,7 @@ export default class extends Controller {
     this.examplesTarget.replaceChildren()
     if (needed.length === 0) {
       const note = document.createElement("p")
-      note.className = "text-sm leading-relaxed text-[#6d645b]"
+      note.className = "text-sm leading-relaxed text-[#6a776f]"
       note.textContent = "No variables yet. Add {{1}} where a name, order number, or date should go."
       this.examplesTarget.appendChild(note)
       return
@@ -145,13 +145,13 @@ export default class extends Controller {
       const wrap = document.createElement("label")
       wrap.className = "block"
       const caption = document.createElement("span")
-      caption.className = "mb-1 block text-sm font-medium text-[#3d3832]"
+      caption.className = "mb-1 block text-sm font-medium text-[#2c3832]"
       caption.textContent = `Sample for ${label}`
       const input = document.createElement("input")
       input.name = `template[example_values][${key}]`
       input.value = existing[key] || ""
       input.required = true
-      input.className = "mt-1 w-full rounded-xl border border-[#e4dccf] bg-white px-3 py-2.5 text-[15px] outline-none ring-[#1f7a45] focus:ring-2"
+      input.className = "mt-1 w-full rounded-xl border border-[#e2e8e4] bg-white px-3 py-2.5 text-[15px] outline-none ring-[#128c4a] focus:ring-2"
       input.addEventListener("input", () => this.paint())
       wrap.append(caption, input)
       this.examplesTarget.appendChild(wrap)
